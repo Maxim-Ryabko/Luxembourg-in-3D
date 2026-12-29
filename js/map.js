@@ -76,7 +76,10 @@ MAP.surface = (x, z, y) => {
 MAP.wheels = (x, z, y) => {
   const q = MAP.surface(x, z, y), ok = r => MAP.wayCls[r.w] < 10 && MAP.wayCls[r.w] !== 7 && !(MAP.wayF[r.w] & 6);
   if (q.w >= 0) {   // соседние улицы на разной высоте: вес зависит от высоты самих колёс, поэтому выбор не перескакивает
-    if (!ok(q)) return q; let S = 0, W = 0; for (const r of MAP.roadsAt(x, z, 2)) { if (!ok(r)) continue; const e = (r.y - y) / 1.8, v = 1 - e * e; if (v <= 0) continue; const u = 1 - r.d / (r.half + 2), k = u * u * v * v; S += r.y * k; W += k; }
+    if (!ok(q)) {   // край дорожки намного выше или ниже колёс: остаёмся на земле или на своей улице
+      if (MAP.wayCls[q.w] === 7 && Math.abs(q.y - y) > .5) { let h = MAP.ground(x, z); for (const r of MAP.roadsAt(x, z, 2)) if (ok(r) && Math.abs(r.y - y) < Math.abs(h - y)) h = r.y; if (Math.abs(h - y) < Math.abs(q.y - y)) q.y = h; }
+      return q; }
+    let S = 0, W = 0; for (const r of MAP.roadsAt(x, z, 2)) { if (!ok(r)) continue; const e = (r.y - y) / 1.8, v = 1 - e * e; if (v <= 0) continue; const u = 1 - r.d / (r.half + 2), k = u * u * v * v; S += r.y * k; W += k; }
     if (W > 1e-4) q.y = S / W; return q; }
   const g = q.y; let k = 0, h = g;
   for (const r of MAP.roadsAt(x, z, 9)) { const e = Math.abs(r.y - g); if (!ok(r) || e < .12 || e > 4.5 || Math.abs(r.y - y) > 4.5) continue; const u = 1 - (r.d - r.half - 2) / clamp(e * 2.5, 1.5, 7); if (u > k) { k = u; h = r.y; } }
