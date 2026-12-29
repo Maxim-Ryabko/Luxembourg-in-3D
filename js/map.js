@@ -69,8 +69,18 @@ MAP.surface = (x, z, y) => {
   const L = MAP.roadsAt(x, z, 2), g = MAP.ground(x, z); let b = null, m = 1e9; for (const r of L) { const k = Math.abs(r.y - y) + 1.2 * r.d / r.half; if (k < m) { m = k; b = r; } }
   if (!b || Math.abs(b.y - y) >= Math.max(3, Math.abs(g - y) + .5)) return { w: -1, y: g, d: 0, half: 0 }; if (L.length < 2) return b;
   // соседние полотна почти на одной высоте сводим плавно
-  let S = 0, W = 0; for (const r of L) { const e = (r.y - b.y) / .8, v = 1 - e * e; if (v <= 0) continue; const u = Math.max(0, 1 - r.d / (r.half + 2)), k = u * u * v * v + 1e-6; S += r.y * k; W += k; }
-  b.y = S / W; return b;
+  let c = b.y; for (let n = 0; n < 4; n++) { let S = 0, W = 0; for (const r of L) { const e = (r.y - c) / 1.5, v = 1 - e * e; if (v <= 0) continue; const u = Math.max(0, 1 - r.d / (r.half + 2)), k = u * u * v * v + 1e-6; S += r.y * k; W += k; } if (!W) break; c = S / W; }   // несколько шагов: с любой из улиц приходим к одной высоте
+  b.y = c < b.y ? Math.max(c, Math.min(b.y, g + .02)) : c; return b;
+};
+/* То же для колёс: за краем дороги, которая выше или ниже земли, высота меняется плавно на обочине, а не обрывом */
+MAP.wheels = (x, z, y) => {
+  const q = MAP.surface(x, z, y), ok = r => MAP.wayCls[r.w] < 10 && MAP.wayCls[r.w] !== 7 && !(MAP.wayF[r.w] & 6);
+  if (q.w >= 0) {   // соседние улицы на разной высоте: вес зависит от высоты самих колёс, поэтому выбор не перескакивает
+    if (!ok(q)) return q; let S = 0, W = 0; for (const r of MAP.roadsAt(x, z, 2)) { if (!ok(r)) continue; const e = (r.y - y) / 1.8, v = 1 - e * e; if (v <= 0) continue; const u = 1 - r.d / (r.half + 2), k = u * u * v * v; S += r.y * k; W += k; }
+    if (W > 1e-4) q.y = S / W; return q; }
+  const g = q.y; let k = 0, h = g;
+  for (const r of MAP.roadsAt(x, z, 9)) { const e = Math.abs(r.y - g); if (!ok(r) || e < .12 || e > 4.5 || Math.abs(r.y - y) > 4.5) continue; const u = 1 - (r.d - r.half - 2) / clamp(e * 2.5, 1.5, 7); if (u > k) { k = u; h = r.y; } }
+  if (k > 0) { k = Math.min(1, k); q.y = lerp(g, h, k * k * (3 - 2 * k)); } return q;
 };
 MAP.buildingAt = (x, z) => { const L = MAP.bGrid.get(Math.floor(x / 40) * 10007 + Math.floor(z / 40)); if (L) for (const b of L) if (inPoly(x, z, MAP.bPoly(b))) return b; return -1; };
 const inPoly = (x, z, P) => { let r = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) if ((P[i][1] > z) !== (P[j][1] > z) && x < (P[j][0] - P[i][0]) * (z - P[i][1]) / (P[j][1] - P[i][1]) + P[i][0]) r = !r; return r; };
