@@ -1,0 +1,19 @@
+{
+  "id": "./",
+  "name": "Luxembourg City 3D",
+  "short_name": "Luxembourg 3D",
+  "description": "City buses of Luxembourg in 3D: real streets, routes and stops.",
+  "lang": "en",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "landscape",
+  "background_color": "#a9d4ee",
+  "theme_color": "#2456a8",
+  "categories": ["games"],
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

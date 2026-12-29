@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Luxembourg City 3D</title>
+<link rel="icon" href="icons/icon-192.png"><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#2456a8">
+<link rel="apple-touch-icon" sizes="180x180" href="icons/icon-180.png"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Luxembourg 3D">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<canvas id="view"></canvas>
+<div id="load"><h1 data-t="title"></h1><p id="load-text"></p><div class="bar"><i id="load-bar"></i></div></div>
+<main id="menu" hidden>
+  <header><h1 data-t="title"></h1><p data-t="sub"></p></header>
+  <section class="cards">
+    <button class="card main" id="go-job"><b data-t="job"></b><span data-t="jobD"></span></button>
+    <button class="card" id="go-fly"><b data-t="fly"></b><span data-t="flyD"></span></button>
+    <button class="card" id="go-drive"><b data-t="drive"></b><span data-t="driveD"></span></button>
+    <button class="card" id="go-tram"><b data-t="tramGo"></b><span data-t="tramD"></span></button>
+  </section>
+  <section id="drive-box" hidden><h2 data-t="bus"></h2><div id="buses" class="chips"></div><h2 data-t="autosH"></h2><div id="autos" class="chips"></div><h2 data-t="from"></h2><div id="starts" class="chips"></div><button id="drive-start" class="primary" data-t="go"></button></section>
+  <section><h2 data-t="ride"></h2><div id="routes"></div></section>
+  <section><details id="places-box"><summary data-t="places"></summary><div id="places" class="chips"></div></details></section>
+  <section><h2 data-t="set"></h2><div id="sets">
+    <label><span data-t="cars"></span><input type="range" id="s-cars" min="0" max="100"></label><label><span data-t="people"></span><input type="range" id="s-people" min="0" max="100"></label>
+    <label><span data-t="music"></span><input type="range" id="s-music" min="0" max="100"></label><label><span data-t="fx"></span><input type="range" id="s-fx" min="0" max="100"></label></div>
+    <h2 data-t="t_h"></h2><div id="times" class="chips"></div><h2 data-t="w_h"></h2><div id="weathers" class="chips"></div>
+    <h2 data-t="lang"></h2><div id="langs" class="chips"></div></section>
+  <section id="job-box" hidden></section>
+  <footer data-t="foot"></footer>
+</main>
+<div id="hud" hidden>
+  <div id="where"><b id="street"></b><span id="near"></span></div>
+  <div id="tools"><span id="cash"></span><button id="b-menu" data-t="menu" title="Esc"></button><button id="b-cam" data-t="cam" title="C"></button><button id="b-night" title="T"></button><button id="b-sky" title="J"></button><button id="b-radio" data-t="radio" title="R"></button><button id="b-map" data-t="map" title="M"></button></div>
+  <canvas id="mini" width="440" height="440"></canvas>
+  <div id="bus" hidden><i id="num"></i><div><b id="dest"></b><span id="next"></span></div><div id="speed"><b>0</b><span data-t="kmh"></span></div></div>
+  <div id="help"></div><div id="toast"></div><div id="coach" role="status" hidden></div><div id="shift" hidden></div>
+</div>
+<div id="bigmap" hidden><canvas id="map"></canvas><button id="map-close" data-t="close"></button><p data-t="mapHint"></p></div>
+<script src="vendor/three.min.js"></script>
+<script>for (const f of ['data/map', 'js/text', 'js/kit', 'js/map', 'js/city', 'js/landmarks', 'js/places', 'js/vehicles', 'js/manto', 'js/tram', 'js/hubs', 'js/hamilius', 'js/serra', 'js/rail', 'js/props', 'js/quarters', 'js/traffic', 'js/priority', 'js/emergency', 'js/cars', 'js/planes', 'js/grass', 'js/times', 'js/signs', 'js/job', 'js/navi', 'js/version', 'js/garage', 'js/mission', 'js/sky', 'js/people', 'js/grund', 'js/sound', 'js/game']) document.write('<script src="' + f + '.js?' + Date.now() + '"><\/script>');</script>
+</body>
+</html>
