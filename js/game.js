@@ -111,7 +111,7 @@ GAME.driveKey = c => {
   const p = GAME.player, m = p.m, police = m.em && !m.car, turn = k => { p.ind = p.ind === k ? 0 : k; p.tq = 0; };
   if (c === 'KeyF' && (!m.em || m.t.door) && Math.abs(p.v) < .5) { m.doorTo = 1 - (m.doorTo || 0); if (!m.em) GAME.snd('event', m.doorTo ? 'door_open' : 'door_close'); }
   if (c === 'KeyQ') turn(1); if (c === 'KeyE') turn(-1); if (c === 'KeyX') p.haz = !p.haz; if (c === 'KeyL') p.lit = !(p.lit ?? GAME.night); if (c === 'KeyK' && !m.em) p.sal = !(p.sal ?? GAME.night);
-  if (police && c === 'KeyB') m.mode = m.mode === 2 ? 0 : m.mode === 1 || !m.t.pol ? 2 : 1; if (police && c === 'KeyV') m.siren = !m.siren;   // у полиции по кругу: выключено, патруль, мигалки
+  if (police && c === 'KeyB') { if (m.mode === 2) m.mode = m.pt && m.t.pol ? 1 : 0; else { m.pt = m.mode === 1; m.mode = 2; } } if (police && m.t.pol && c === 'KeyR') { const on = !(m.mode === 2 ? m.pt : m.mode === 1); m.pt = on; if (m.mode !== 2) m.mode = on ? 1 : 0; CALLS.duty(on); } if (police && c === 'KeyV') m.siren = !m.siren;   // B — мигалки, R — патруль у полиции; после мигалок патруль возвращается
   if (c === 'KeyT') GAME.tow(); if (c === 'Equal' || c === 'NumpadAdd') GAME.sit(.06); if (c === 'Minus' || c === 'NumpadSubtract') GAME.sit(-.06);
 };
 GAME.sit = d => { if (GAME.view === 1 && GAME.player) GAME.seat = clamp((GAME.seat || 0) + d, -.24, .3); };

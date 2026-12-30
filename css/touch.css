@@ -68,3 +68,5 @@
 .phone #menu#menu > #drive-box:not([hidden]), .phone #menu#menu > #job-box:not([hidden]) { grid-area: 2 / 2 / 4 / 3; place-self: stretch; width: auto; max-height: none; border-radius: 0; box-shadow: none; padding: 10px var(--sr) 0 12px; }
 .phone #menu #drive-box > .primary, .phone #menu #job-box > .primary:not(.school) { position: sticky; bottom: 10px; min-height: 50px; padding: .5rem; margin: 10px 0; box-shadow: 0 0 0 10px var(--panel); } .phone #job-box .items button, .phone #job-box .chips button { min-height: 46px; }
 .phone #menu .chips + h2 { margin-top: .8rem; }
+
+#touch .t-pat button.on { box-shadow: inset 0 0 0 3px #2f7bff; }
