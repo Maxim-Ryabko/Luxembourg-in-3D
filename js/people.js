@@ -186,7 +186,7 @@ function zebraList() {
   if (src === 'own') { L = []; const G = new Map(), k9 = (x, z) => Math.floor(x / 25) * 7919 + Math.floor(z / 25); for (const A of CITY.sigG.values()) for (const p of A) { const k = k9(...p); G.has(k) ? G.get(k).push(p) : G.set(k, [p]); }
     const X = MAP.X, Z = MAP.Z; for (let w = 0; w < MAP.wayLen.length; w++) { const c = MAP.wayCls[w]; if (c < 2 || c > 5) continue; for (let a = MAP.start[w]; a < MAP.start[w + 1] - 1; a++) { const len = Math.hypot(X[a + 1] - X[a], Z[a + 1] - Z[a]); if (len <= 14 || (MAP.ptF[a] | MAP.ptF[a + 1]) & 1) continue; for (const [i, s] of [[a, 1], [a + 1, -1]]) if (MAP.ptF[i] & 2) { let b = null, bd = 22; for (let u = -1; u < 2; u++) for (let v = -1; v < 2; v++) for (const p of G.get((Math.floor(X[i] / 25) + u) * 7919 + Math.floor(Z[i] / 25) + v) || []) { const d = Math.hypot(p[0] - X[i], p[1] - Z[i]); if (d < bd) { bd = d; b = p; } } if (!b) continue; const f = (s > 0 ? 7 : len - 7) / len; L.push({ x: lerp(X[a], X[a + 1], f), z: lerp(Z[a], Z[a + 1], f), a: Math.atan2(X[a + 1] - X[a], Z[a + 1] - Z[a]), len: MAP.wayW[w] / 10, w: 3, sig: b }); } } } }
   for (const p of pieces) p.zl = null; for (const q of PEOPLE.list) if (q.cr) q.gone = true;
-  zebras = L.map((z, id) => ({ x: z.x, z: z.z, a: z.a, len: z.len, w: z.w || 3, sig: z.sig || null, sa: z.sa ?? z.a, id, rx: -Math.cos(z.a), rz: Math.sin(z.a), fx: Math.sin(z.a), fz: Math.cos(z.a), q: -1, side: [[], []], hop: [null, null], e: [-z.len / 2 - .75, z.len / 2 + .75] }));
+  zebras = L.map((z, id) => ({ x: z.x, z: z.z, a: z.a, len: z.len, w: z.w || 3, sig: z.sig || null, sa: z.sa ?? z.a, c: z.c, id, rx: -Math.cos(z.a), rz: Math.sin(z.a), fx: Math.sin(z.a), fz: Math.cos(z.a), q: -1, side: [[], []], hop: [null, null], e: [-z.len / 2 - .75, z.len / 2 + .75] }));
   zat = new Map(); for (const z of zebras) { const k = ekey(z.x, z.z), A = zat.get(k); A ? A.push(z) : zat.set(k, [z]); }
 }
 /* связать зебру с тротуарами по обе стороны */
@@ -201,7 +201,7 @@ function join(Z) {
   Z.len2 = Z.e[1] - Z.e[0]; Z.mx = Z.x + Z.rx * (Z.e[0] + Z.e[1]) / 2; Z.mz = Z.z + Z.rz * (Z.e[0] + Z.e[1]) / 2; Z.ok = [0, 1].every(s => Z.side[s].length || Z.hop[s]) && (Z.side[0].length || Z.side[1].length) && (!Z.sig || Z.len2 < 28); if (Z.ok) for (const s of [0, 1]) for (const [p, i] of Z.side[s]) (p.zl || (p.zl = [])).push([i, Z, s]);
 }
 /* машинам горит красный всё время T вперёд */
-function redFor(Z, T) { if (!Z.sig) return true; const S = TRAFFIC, t0 = S.t; let ok = true; for (let t = 0; ok && t <= T; t = t < T && t + 1.5 > T ? T : t + 1.5) { S.t = t0 + t; ok = S.green(Z.sig[0], Z.sig[1], Z.sa) === 0; if (t === T) break; } S.t = t0; return ok; }
+function redFor(Z, T) { if (!Z.sig) return true; if (Z.c) return SIGNS.walk(Z.c, T); const S = TRAFFIC, t0 = S.t; let ok = true; for (let t = 0; ok && t <= T; t = t < T && t + 1.5 > T ? T : t + 1.5) { S.t = t0 + t; ok = S.green(Z.sig[0], Z.sig[1], Z.sa) === 0; if (t === T) break; } S.t = t0; return ok; }
 /* подъедет ли кто-нибудь к точке раньше, чем через lim секунд; r — половина ширины */
 const AT = [0, 0, 0];
 function coming(x, z, lim, r) {
@@ -223,7 +223,7 @@ function cross(q, dt) {
   if (c.ph === 1) { c.w += dt; q.tx = -Z.rx * (c.s ? 1 : -1); q.tz = -Z.rz * (c.s ? 1 : -1); if ((c.n -= dt) < 0) { c.n = rnd(.45, .25); if (mayGo(q, Z)) { const o = Z.e[1 - c.s], x = Z.x + Z.rx * o + Z.fx * c.off, z = Z.z + Z.rz * o + Z.fz * c.off; if (check(x, z, Z.y, -1, .05, .2) === 1) c.w = 99; else { legTo(q, x, Z.y + lift(x, z, Z.y), z); c.ph = 2; c.ys = []; for (let i = 0; i < 7; i++) c.ys.push(MAP.surface(lerp(c.x0, x, i / 6), lerp(c.z0, z, i / 6), Z.y).y + .13); PEOPLE.stats.cross++; } } } if (c.ph === 1 && c.w > 50 && !Z.side[c.s].length) { c.w = 20; return; } if (c.ph === 1 && c.w > 50) { const e = pick(Z.side[c.s]); if (!e) { q.gone = true; return; } c.to = e; legTo(q, e[0].x[e[1]], e[0].y[e[1]], e[0].z[e[1]]); c.ph = 3; } return; }
   let v = q.speed; if (c.ph === 2) {
     const e = Math.min(c.t, c.L - c.t); v = Math.max(v, 1.45); const inRoad = e > .7;
-    if (inRoad && Z.sig && TRAFFIC.green(Z.sig[0], Z.sig[1], Z.sa) !== 0) { if (!c.late) { c.late = true; PEOPLE.stats.red++; } v = 2.3; }
+    if (inRoad && Z.sig && !redFor(Z, 0)) { if (!c.late) { c.late = true; PEOPLE.stats.red++; } v = 2.3; }
     const free = d => !body(q.bx + q.tx * d, q.bz + q.tz * d, .3); if (body(q.bx, q.bz, .05)) { if (!c.in) { c.in = true; PEOPLE.stats.inside++; } v = free(1.4) ? 2.6 : -2; } else { c.in = false; if (!free(.55) || !free(1.05)) v = 0; else { if ((q.id + frame) % 4 === 0) c.dang = inRoad && coming(q.bx + q.tx * 1.7, q.bz + q.tz * 1.7, 1, .1) && !coming(q.bx, q.bz, 1.2, .1); if (c.dang) v = 0; } if (!v) PEOPLE.stats.held += dt; }
   } else if (body(q.bx + q.tx * .7, q.bz + q.tz * .7, .2)) v = 0;
   c.t = clamp(c.t + v * dt, 0, c.L); q.go = Math.abs(v) * dt; const t = c.t / c.L; q.bx = lerp(c.x0, c.x1, t); q.bz = lerp(c.z0, c.z1, t);

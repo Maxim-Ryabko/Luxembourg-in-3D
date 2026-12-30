@@ -1,11 +1,11 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Luxembourg City 3D</title>
 <link rel="icon" href="icons/icon-192.png"><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#2456a8">
-<link rel="apple-touch-icon" sizes="180x180" href="icons/icon-180.png"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Luxembourg 3D">
-<link rel="stylesheet" href="css/style.css">
+<link rel="apple-touch-icon" sizes="180x180" href="icons/icon-180.png"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Luxembourg 3D">
+<script>for (const f of ['style', 'touch']) document.write('<link rel="stylesheet" href="css/' + f + '.css?' + Date.now() + '">');</script>
 </head>
 <body>
 <canvas id="view"></canvas>
@@ -38,6 +38,6 @@
 </div>
 <div id="bigmap" hidden><canvas id="map"></canvas><button id="map-close" data-t="close"></button><p data-t="mapHint"></p></div>
 <script src="vendor/three.min.js"></script>
-<script>for (const f of ['data/map', 'js/text', 'js/kit', 'js/map', 'js/city', 'js/landmarks', 'js/places', 'js/vehicles', 'js/manto', 'js/tram', 'js/hubs', 'js/hamilius', 'js/serra', 'js/rail', 'js/props', 'js/quarters', 'js/traffic', 'js/priority', 'js/emergency', 'js/cars', 'js/planes', 'js/grass', 'js/times', 'js/signs', 'js/job', 'js/navi', 'js/version', 'js/garage', 'js/mission', 'js/sky', 'js/people', 'js/grund', 'js/sound', 'js/game']) document.write('<script src="' + f + '.js?' + Date.now() + '"><\/script>');</script>
+<script>for (const f of ['data/map', 'js/text', 'js/kit', 'js/map', 'js/city', 'js/landmarks', 'js/places', 'js/vehicles', 'js/manto', 'js/tram', 'js/hubs', 'js/hamilius', 'js/serra', 'js/rail', 'js/props', 'js/quarters', 'js/traffic', 'js/priority', 'js/emergency', 'js/cars', 'js/planes', 'js/grass', 'js/times', 'js/signs', 'js/job', 'js/navi', 'js/version', 'js/garage', 'js/mission', 'js/sky', 'js/people', 'js/grund', 'js/sound', 'js/game', 'js/wheels', 'js/doors', 'js/buscab', 'js/pad', 'js/touch']) document.write('<script src="' + f + '.js?' + Date.now() + '"><\/script>');</script>
 </body>
 </html>

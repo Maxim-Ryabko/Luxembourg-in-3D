@@ -4,7 +4,7 @@
 'use strict';
 (() => {
   const TX = {
-    btn: { en: 'Navigator', lb: 'Navigatioun', ru: 'Навигатор' }, where: { en: 'Where to?', lb: 'Wuer geet et?', ru: 'Куда едем?' },
+    btn: { en: 'Navigator', lb: 'Navigatioun', ru: 'Навигатор' }, where: { en: 'Where to?', lb: 'Wouhin geet et?', ru: 'Куда едем?' },
     find: { en: 'Street or place', lb: 'Strooss oder Plaz', ru: 'Улица или место' }, none: { en: 'Nothing found', lb: 'Näischt fonnt', ru: 'Ничего не нашлось' },
     hint: { en: 'Click the map to set your destination', lb: 'Klick op d’Kaart, fir d’Zil ze setzen', ru: 'Нажмите на карту, куда ехать' },
     stop: { en: 'End navigation', lb: 'Navigatioun ophalen', ru: 'Убрать маршрут' }, point: { en: 'Point on the map', lb: 'Punkt op der Kaart', ru: 'Точка на карте' },
@@ -137,12 +137,12 @@
 .navi-pick #map { margin-left: 18rem; max-width: calc(100vw - 21rem); } .navi-pick > p { margin-left: 18rem; } @media (max-width: 860px) { #hud #b-navi { width: 9rem; bottom: 17.5rem; } .navi-pick > p { margin-left: 0; } #navi { top: 9.4rem; width: min(19.5rem, calc(100vw - 2rem)); } #navi-pick { width: auto; right: 1rem; top: auto; height: 38vh; } .navi-pick #map { margin: 0 0 38vh; max-width: calc(100vw - 2rem); } }`; document.head.append(css);
     const card = el('div'), NS = 'http://www.w3.org/2000/svg', svg = document.createElementNS(NS, 'svg'), path = document.createElementNS(NS, 'path'); card.id = 'navi'; card.hidden = true; svg.setAttribute('viewBox', '0 0 60 66'); svg.setAttribute('aria-hidden', 'true'); for (const [k, v] of [['fill', 'none'], ['stroke', '#f7bd31'], ['stroke-width', '7'], ['stroke-linecap', 'round'], ['stroke-linejoin', 'round']]) path.setAttribute(k, v); svg.append(path);
     const d = el('b'), x = el('button', '', '×'), text = el('span'), rest = el('i'); x.onclick = clear; card.append(svg, d, x, text, rest); $('hud').append(card);
-    const btn = el('button'); btn.id = 'b-navi'; btn.title = 'G'; btn.hidden = true; btn.onclick = open; $('hud').append(btn);
+    const btn = el('button'); btn.id = 'b-navi'; btn.title = 'Z'; btn.hidden = true; btn.onclick = open; $('hud').append(btn);
     const pick = el('div'), h = el('h2'), find = el('input'), box = el('div'), stop = el('button'); pick.id = 'navi-pick'; pick.hidden = true; find.type = 'search'; find.autocomplete = 'off'; find.oninput = list; find.onkeydown = e => { if (e.key !== 'Escape') e.stopPropagation(); if (e.key === 'Enter' && box.firstChild && box.firstChild.click) box.firstChild.click(); }; find.onkeyup = e => e.stopPropagation(); stop.onclick = () => { clear(); close(); }; pick.append(h, find, box, stop); $('bigmap').append(pick);
     ui = { card, path, dist: d, text, rest, x, btn, pick, h, find, list: box, stop }; words();
     // за рулём щелчок по большой карте ставит цель, а не уносит камеру
     $('bigmap').addEventListener('click', e => { if (e.target !== $('map') || !free()) return; e.stopImmediatePropagation(); e.preventDefault(); const b = $('map').getBoundingClientRect(), s = parseFloat(getComputedStyle($('map')).borderLeftWidth) || 0, w = MAP.iw * 3, q = MAP.ih * 3; if (set(MAP.x0 + (e.clientX - b.left - s) / (b.width - 2 * s) * w, MAP.z0 + (e.clientY - b.top - s) / (b.height - 2 * s) * q)) close(); }, true);
-    addEventListener('keydown', e => { if (e.code === 'KeyG' && !e.repeat && !e.metaKey && !e.ctrlKey && free()) $('bigmap').hidden ? open() : close(); });
+    addEventListener('keydown', e => { if (e.code === 'KeyZ' && !e.repeat && !e.metaKey && !e.ctrlKey && free()) $('bigmap').hidden ? open() : close(); });
     const mini = GAME.drawMini, big = GAME.drawBig, hint = document.querySelector('#bigmap > p');
     GAME.drawMini = function () { mini.call(GAME); const on = free(); btn.hidden = !on; if (ui.lang !== LANG) words(); if (!on && R) clear(); const g = $('mini').getContext('2d'), [x, z, a] = GAME.focus(), k = GAME.k * 2.6, H = HOSP.map(p => { const c = Math.cos(a - Math.PI), s = Math.sin(a - Math.PI), u = (p[1] - x) * k, v = (p[2] - z) * k; return [220 + u * c - v * s, 220 + u * s + v * c, p[0]]; }).filter(p => Math.abs(p[0] - 220) < 260 && Math.abs(p[1] - 220) < 260); if (!R && !H.length) return; g.save();
       if (R) { g.setTransform(1, 0, 0, 1, 0, 0); g.translate(220, 220); g.rotate(a - Math.PI); line(g, v => (v - x) * k, v => (v - z) * k, 9, here); } g.setTransform(1, 0, 0, 1, 0, 0); for (const p of H) plus(g, p[0], p[1], 19, p[2], 25); g.setTransform(1, 0, 0, 1, 220, 220); g.fillStyle = '#c8232c'; g.strokeStyle = '#fff'; g.lineWidth = 4; g.beginPath(); g.moveTo(0, -17); g.lineTo(12, 13); g.lineTo(0, 6); g.lineTo(-12, 13); g.closePath(); g.fill(); g.stroke(); g.restore(); };

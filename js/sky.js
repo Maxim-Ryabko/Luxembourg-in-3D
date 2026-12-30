@@ -37,6 +37,22 @@ SKY.patch = (m, up = .55, cap = 1) => {
   m.needsUpdate = true;
 };
 
+/* свет в салоне автобуса и трамвая: лампы двумя полосами на потолке, цвета обшивки и сидений видны, пол и сиденья светлее стен.
+   Ночью горит у всех; водитель включает и гасит свой клавишей K (player.sal), у его автобуса поэтому отдельный материал */
+SKY.saloon = dark => {
+  // снаружи свет ярче: он идёт через тёмные стёкла
+  const lvl = (on, mine) => { const out = !(mine && GAME.view); return on ? dark ? out ? 3 : 1.35 : .8 : dark ? .03 : .1; };
+  for (const b of GAME.buses || []) if (b.type === 'tram' && b.m && b.m.cabin) b.m.cabin(lvl((b.me ? b.sal : undefined) ?? dark, b === GAME.ride));
+  const M = BUS.inner; if (!M) return;
+  if (!M.lamps) { M.lamps = true; const fix = m => { m.onBeforeCompile = s => {
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vSalP; varying float vSalN;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvSalP = position; vSalN = normal.y;');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vSalP; varying float vSalN;').replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+      { float up = clamp(vSalN, 0., 1.), k = .5 + .38 * up + .14 * smoothstep(.6, 2.4, vSalP.y), lamp = step(2.5, vSalP.y) * step(vSalN, -.5) * step(abs(abs(vSalP.x) - .66), .075) * step(.12, fract(vSalP.z / 1.4)); vec3 E = totalEmissiveRadiance; totalEmissiveRadiance = E * diffuseColor.rgb * k + E * lamp * 1.3; }`); }; m.customProgramCacheKey = () => 'saloon'; m.needsUpdate = true; }; fix(M); BUS.own = M.clone(); fix(BUS.own); }
+  M.emissiveIntensity = dark ? lvl(1, GAME.ride) : .16; const p = GAME.player; if (!p || p.m.em) return;
+  if (SKY.salOf !== p.m) { SKY.salOf = p.m; p.m.root.traverse(o => { if (o.material === M) o.material = BUS.own; }); }
+  BUS.own.emissiveIntensity = p.sal ?? dark ? GAME.view === 1 ? dark ? .9 : .7 : lvl(1, p) : lvl(0, p);
+};
+
 SKY.init = function (scene) {
   GAME.setNight = SKY.force;
   for (const k in CITY.mat) SKY.patch(CITY.mat[k], k === 'road' || k === 'mark' || k === 'slab' ? .8 : .55, k === 'mark' ? .12 : k === 'road' || k === 'slab' || k === 'ballast' ? .42 : 1); SKY.patch(CITY.tree.mat, .1); scene.traverse(o => { if (o.isMesh && o.material && !Array.isArray(o.material)) SKY.patch(o.material); });
@@ -82,7 +98,7 @@ SKY.update = function (dt) {
   const ce = Math.cos(el * Math.PI / 180); U.uSun.value.set(Math.sin(az) * ce, Math.sin(el * Math.PI / 180), -Math.cos(az) * ce); const moon = el < -3.5; U.uSunC.value.copy(a[3]).lerp(b[3], f).multiplyScalar(moon ? 0 : clamp((el + 8) / 8, 0, 1) * (1 - c.fog));
   if (moon) S.dir.copy(U.uMoon.value); else { const e = Math.max(el, 13) * Math.PI / 180; S.dir.set(Math.sin(az) * Math.cos(e), Math.sin(e), -Math.cos(az) * Math.cos(e)); }
   const sun = GAME.sun, hm = GAME.hemi; sun.color.copy(a[3]).lerp(b[3], f); sun.intensity = lerp(a[4], b[4], f) * (1 - .86 * cv) * (1 - .5 * c.fog); hm.color.copy(a[5]).lerp(b[5], f); hm.intensity = lerp(a[6], b[6], f) * (1 + .1 * cv * day - .12 * c.rain);
-  const N = clamp((3 - el) / 8, 0, 1); CITY.uni.uNight.value = Math.max(N, day * c.fog * .25); const dark = N > .4; if (dark !== GAME.night) { GAME.night = dark; } if (BUS.inner) BUS.inner.emissiveIntensity = !dark ? .06 : GAME.view === 1 && GAME.player ? .035 : .3;
+  const N = clamp((3 - el) / 8, 0, 1); CITY.uni.uNight.value = Math.max(N, day * c.fog * .25); const dark = N > .4; if (dark !== GAME.night) { GAME.night = dark; } SKY.saloon(dark);
   S.uni.uWet.value = S.wet * (1 - S.snow); S.uni.uSnow.value = S.snow; S.uni.uSkyC.value.copy(U.uHor.value);
   const cam = GAME.cam, p = cam.position, g = MAP.ground(p.x, p.z), h = Math.max(0, p.y - g), F = GAME.s.fog; F.color.copy(U.uHor.value); const far = CITY.far * 1.03, ft = c.fog > .5 ? 360 + h * 3 : 2100 + h * 4, w = c.fog > .5 ? (c.fog - .5) * 2 : c.fog * 2; F.far = c.fog > .5 ? lerp(Math.min(far, 2100 + h * 4), Math.min(far, ft), w) : lerp(far, Math.min(far, ft), w); F.near = F.far * lerp(.5, .04, Math.min(1, c.fog * 1.4)); S.dome.position.copy(p);
   // осадки

@@ -212,9 +212,11 @@ function miter(w, i) {
 }
 /* Лента вдоль отрезка между боковыми отступами o0..o1 */
 function strip(B, w, a, o0, o1, lift, c, f0 = 0, f1 = 1) {
-  const X = MAP.X, Z = MAP.Z, up = (MAP.ptF[a] | MAP.ptF[a + 1]) & 1, m0 = miter(w, a), m1 = miter(w, a + 1), len = Math.hypot(X[a + 1] - X[a], Z[a + 1] - Z[a]) * (f1 - f0), lay = MAP.wayCls[w] < 10 && layerOf(w, a) === 0, flat = (lay || !up) && o1 - o0 > 2.2; let prev = null, n = Math.max(1, Math.ceil(len / 9)), cols = flat && o1 - o0 > 5 ? [0, .5, 1] : [0, 1];
+  const X = MAP.X, Z = MAP.Z, up = (MAP.ptF[a] | MAP.ptF[a + 1]) & 1, m0 = miter(w, a), m1 = miter(w, a + 1), len = Math.hypot(X[a + 1] - X[a], Z[a + 1] - Z[a]) * (f1 - f0), kind = MAP.wayCls[w] < 10 ? layerOf(w, a) : 9, lay = kind < 3, flat = (lay || !up) && o1 - o0 > 2.2; let prev = null, n = Math.max(1, Math.ceil(len / 9)), cols = flat && o1 - o0 > 5 ? [0, .5, 1] : [0, 1];
   // на изломе земли плитки асфальта мельче, иначе трава проступает сквозь него
   if (flat) for (let e = 0; e < 3; e++) { const g = (t, q) => { const u = f0 + (f1 - f0) * t, o = lerp(o0, o1, q); return MAP.ground(lerp(X[a], X[a + 1], u) + lerp(m0[0], m1[0], u) * o, lerp(Z[a], Z[a + 1], u) + lerp(m0[1], m1[1], u) * o); }; let bad = false; for (let k = 0; k < n && !bad; k++) for (let i = 1; i < cols.length && !bad; i++) { const p = k / n, q = (k + 1) / n, b = cols[i - 1], c = cols[i], A = g(p, b), B = g(p, c), D = g(q, b), E = g(q, c), P = (p + q) / 2, Q = (b + c) / 2; bad = g(P, Q) - Math.min(B + D, A + E) / 2 > .035 || g(p, Q) - (A + B) / 2 > .035 || g(P, b) - (A + D) / 2 > .035 || g(P, c) - (B + E) / 2 > .035; } if (!bad) break; if (len / n > 2.5) n *= 2; cols = cols.flatMap((q, i) => i ? [(cols[i - 1] + q) / 2, q] : [q]); }
+  // где высоты соседних улиц сводятся, плитки тоже мельче: иначе между точками асфальт расходится с соседним
+  if (flat && lay) for (let e = 0; e < 3; e++) { const H = (t, q) => { const u = f0 + (f1 - f0) * t, o = lerp(o0, o1, q), x = lerp(X[a], X[a + 1], u) + lerp(m0[0], m1[0], u) * o, z = lerp(Z[a], Z[a + 1], u) + lerp(m0[1], m1[1], u) * o; return level(x, z, up ? lerp(MAP.Y[a], MAP.Y[a + 1], u) : MAP.ground(x, z)); }; let bad = 0; for (let k = 0; k < n && bad < 3; k++) for (let i = 1; i < cols.length && bad < 3; i++) { const p = k / n, q = (k + 1) / n, b = cols[i - 1], c = cols[i], A = H(p, b), B = H(p, c), D = H(q, b), E = H(q, c), P = (p + q) / 2, Q = (b + c) / 2; if (Math.abs(H(P, b) - (A + D) / 2) > .08 || Math.abs(H(P, c) - (B + E) / 2) > .08 || Math.abs(H(P, Q) - (B + D) / 2) > .1) bad |= 1; if (Math.abs(H(p, Q) - (A + B) / 2) > .08) bad |= 2; } if (!bad) break; if (bad & 1 && len / n > 1.3) n *= 2; if (bad & 2 && cols.length < 5) cols = cols.flatMap((q, i) => i ? [(cols[i - 1] + q) / 2, q] : [q]); }
   for (let k = 0; k <= n; k++) {
     const t = f0 + (f1 - f0) * k / n, cx = lerp(X[a], X[a + 1], t), cz = lerp(Z[a], Z[a + 1], t), mx = lerp(m0[0], m1[0], t), mz = lerp(m0[1], m1[1], t), yl = lerp(MAP.Y[a], MAP.Y[a + 1], t);
     const row = cols.map(q => { const o = lerp(o0, o1, q), x = cx + mx * o, z = cz + mz * o; return B.vert(x, (lay ? level(x, z, up ? yl : MAP.ground(x, z)) : up ? yl : MAP.ground(x, z)) + lift, z, 0, 1, 0, c); });
@@ -265,17 +267,8 @@ const busway = (w, a) => MAP.wayCls[w] === 6 && MAP.wayF[w] & 1 && MAP.roadsAt((
 const onStreet = (x, z, y) => MAP.roadsAt(x, z, .1).some(r => (MAP.wayCls[r.w] < 7 || MAP.wayCls[r.w] === 9) && !(MAP.wayF[r.w] & 4) && Math.abs(r.y - y) < 1.2);
 function footway(B, w, a, o, lift, c, up, len) { const X = MAP.X, Z = MAP.Z, n = Math.max(1, Math.ceil(len / 1.5)), ok = k => { const t = (k + .5) / n, x = lerp(X[a], X[a + 1], t), z = lerp(Z[a], Z[a + 1], t); return !onStreet(x, z, up ? lerp(MAP.Y[a], MAP.Y[a + 1], t) : MAP.ground(x, z)); }; for (let k = 0; k < n;) { if (!ok(k)) { k++; continue; } let e = k + 1; while (e < n && ok(e)) e++; strip(B, w, a, -o, o, lift, c, k / n, e / n); k = e; } }
 const layerOf = (w, a) => MAP.wayF[w] & 4 ? 3 : MAP.wayF[w] & 2 && realBridge(w) ? 1 : cutAt(w, a) ? 2 : 0;
-/* то же, что MAP.surface(...).y, но без объектов: при сборке квадрата вызывается 12 тысяч раз */
-const LV = new Float64Array(3 * 64), level = (x, z, y) => {
-  const L = MAP.grid.get(Math.floor(x / 40) * 10007 + Math.floor(z / 40)); if (!L) return y; const X = MAP.X, Z = MAP.Z, sA = MAP.segA, sW = MAP.segW, W = MAP.wayW, F = MAP.ptF; let n = 0, g = NaN, b = -1, m = 1e9;
-  for (let e = 0; e < L.length && n < 64; e++) { const s = L[e], a = sA[s], ax = X[a], az = Z[a], bx = X[a + 1] - ax, bz = Z[a + 1] - az, h = W[sW[s]] / 20 + 2; let t = ((x - ax) * bx + (z - az) * bz) / (bx * bx + bz * bz || 1); t = t < 0 ? 0 : t > 1 ? 1 : t; const ex = x - ax - bx * t, ez = z - az - bz * t, d2 = ex * ex + ez * ez; if (d2 >= h * h) continue;
-    const d = Math.sqrt(d2), v = (F[a] | F[a + 1]) & 1 ? MAP.Y[a] + (MAP.Y[a + 1] - MAP.Y[a]) * t : g === g ? g : g = MAP.ground(x, z), k = Math.abs(v - y) + 1.2 * d / (h - 2); LV[n * 3] = v; LV[n * 3 + 1] = d; LV[n * 3 + 2] = h; if (k < m) { m = k; b = n; } n++; }
-  if (b < 0) return y; const yb = LV[b * 3]; if (Math.abs(yb - y) > 1.5) return y; if (n < 2) return yb;
-  let lo = yb, hi = yb; for (let e = 0; e < n; e++) { const v = LV[e * 3]; if (v < lo) { if (yb - v < 1.5) lo = v; } else if (v > hi && v - yb < 1.5) hi = v; } if (hi - lo < .02) return yb;   // улицы уже вровень
-  let r = yb; for (let p = 0; p < 4; p++) { const r0 = r; let S = 0, T = 0; for (let e = 0; e < n; e++) { const v = LV[e * 3], q = (v - r) / 1.5, f = 1 - q * q; if (f <= 0) continue; const u = 1 - LV[e * 3 + 1] / LV[e * 3 + 2], k = u * u * f * f + 1e-6; S += v * k; T += k; } if (!T) break; r = S / T; if (Math.abs(r - r0) < .01) break; }
-  if (r < y) { const q = Math.min(y, MAP.ground(x, z) + .02); if (r < q) r = q; }   // под землю полотно не опускаем
-  return Math.abs(r - y) < 1.5 ? r : y;
-};
+/* высота асфальта: общая для рисунка и для колёс, см. MAP.level */
+const level = (x, z, y) => MAP.level(x, z, y);
 /* номер улицы: линии, продолжающие друг друга, считаются одной */
 let CHAIN = null;
 function chains() { if (!CONT) joinWays(); const n = MAP.wayLen.length; CHAIN = new Int32Array(n).map((_, i) => i); const f = i => { while (CHAIN[i] !== i) i = CHAIN[i] = CHAIN[CHAIN[i]]; return i; }; for (let i = 0, w = 0; i < CONTW.length; i++) { while (i >= MAP.start[w + 1]) w++; if (CONTW[i] >= 0) { const a = f(w), b = f(CONTW[i]); if (a !== b) CHAIN[a] = b; } } for (let i = 0; i < n; i++) CHAIN[i] = f(i); }
@@ -386,13 +379,14 @@ CITY.buildRoads = function (key, G) {
       tramway(rd, sd, sl, mk, so, w, a, len, up, br, tu); if (cutAt(w, a)) { CITY.sdTmp = sd; CITY.rdTmp = rd; cutSeg(so, w, a, hw); }
       if (F & 8) { const h = [a, a + 1].map(i => [X[i], (up ? MAP.Y[i] : MAP.ground(X[i], Z[i])) + 5.74, Z[i]]); so.beam(h[0], h[1], .05, C.dark); if (!tu) { h[0][1] += .75; h[1][1] += .75; so.beam(h[0], h[1], .035, C.dark); } }
       if (F & 8 && !tu) for (let t = (a * 7) % 40; t < len; t += 40) mast(so, w, a, t / len, 2.6, 6.2, 5.6);
+      if (F & 8 && !tu) { if (a === MAP.start[w]) wireEnd(so, w, a, 0, -dx, -dz, up); if (a + 1 === e) wireEnd(so, w, a, 1, dx, dz, up); }
     } else if (c === 11) {
       const h = (w % 6) * .005; bed(bl, w, a, len, up ? [[-1.9, .08 + h], [1.9, .08 + h]] : [[-2.6, -.03], [-1.75, .08 + h], [1.75, .08 + h], [2.6, -.03]], 2.6, 2.4, .6); for (const o of [-.75, .75]) railAt(mk, w, a, len, o, .08, .24);
       if (!tu && !(MAP.wayF[w] & 0)) for (let t = (a * 11) % 55; t < len; t += 55) mast(so, w, a, t / len, 3, 7.4, 6.1);
     } else {
       const pk = CITY.parkAt(w, a); const rb = F & 16; const lay = layerOf(w, a); if (lay === 1) { if (c === 9) pavement(sd, so, w, a, hw, len, false, 2, mk); else if (c >= 2 && c <= 5) { strip(sd, w, a, -hw - 1.9, hw + 1.9, .07, C.side); pavement(sd, so, w, a, hw, len, false, rb ? 1 : 0, mk); } } else if (lay === 2 && c >= 2 && c <= 5) pavement(sd, so, w, a, hw, len, false, 2, mk); if (c === 7 && !tu) footway(sd, w, a, hw + 1.9, .07, C.side, up, len); if (pk) { strip(rd, w, a, hw - .1, hw + 2.05, .11, C.bay, 5 / len, 1 - 5 / len); strip(mk, w, a, hw - .05, hw + .05, .15, C.white, 5 / len, 1 - 5 / len); }
       if (c === 7 && !tu) footway(rd, w, a, hw, .12, C.ped, up, len); else strip(rd, w, a, -hw, hw, .12, c === 7 ? C.ped : C.asphalt);
-      const y0 = up ? MAP.Y[a] : MAP.ground(X[a], Z[a]); const y1 = up ? MAP.Y[e] : MAP.ground(X[e], Z[e]); if (c !== 7 || !onStreet(X[a], Z[a], y0)) disc(rd, X[a], Z[a], y0, hw, .12, c === 7 ? C.ped : C.asphalt, up, !lay); if (a + 1 === e && (c !== 7 || !onStreet(X[e], Z[e], y1))) disc(rd, X[e], Z[e], y1, hw, .12, c === 7 ? C.ped : C.asphalt, up, !lay);
+      const y0 = up ? MAP.Y[a] : MAP.ground(X[a], Z[a]); const y1 = up ? MAP.Y[e] : MAP.ground(X[e], Z[e]); if (c !== 7 || !onStreet(X[a], Z[a], y0)) disc(rd, X[a], Z[a], y0, hw, .12, c === 7 ? C.ped : C.asphalt, up, lay < 3); if (a + 1 === e && (c !== 7 || !onStreet(X[e], Z[e], y1))) disc(rd, X[e], Z[e], y1, hw, .12, c === 7 ? C.ped : C.asphalt, up, lay < 3);
       // разметка полос
       const f0 = 0, f1 = 1, L = MAP.wayL[w];
       if (f1 - f0 > .05) {
@@ -415,6 +409,17 @@ CITY.buildRoads = function (key, G) {
   const add = (B, m, sh) => { if (!B.v) return; const o = new T3.Mesh(B.geo(), m); o.receiveShadow = true; o.castShadow = !!sh; o.matrixAutoUpdate = false; G.add(o); };
   add(FIX(sd), CITY.mat.side); add(FIX(rd), CITY.mat.road); add(FIX(bl), CITY.mat.ballast); add(FIX(sl), CITY.mat.slab); add(FIX(mk), CITY.mat.mark); add(so, CITY.mat.solid, true); G.userData.lamps = lamps; if (window.SIGNS && SIGNS.build) SIGNS.build(key, G);
 };
+/* конец контактной сети: провод и трос отходят в сторону к анкерной опоре с изоляторами, грузом-компенсатором и оттяжкой */
+function wireEnd(B, w, a, t, ux, uz, up) {
+  const i = a + t, x = MAP.X[i], z = MAP.Z[i], tram = r => MAP.wayCls[r.w] === 10; if (MAP.roadsAt(x, z, 1).some(r => r.w !== w && tram(r) && MAP.wayF[r.w] & 8 && r.d < 1.6)) return;
+  if ([2, 6, 10].some(d => MAP.buildingAt(x + ux * d, z + uz * d) >= 0)) return;   // провод уходит в депо
+  const y = up ? MAP.Y[i] : MAP.ground(x, z), free = (p, q, g = .5) => MAP.inside(p, q) && MAP.buildingAt(p, q) < 0 && !MAP.roadsAt(p, q, g).some(r => tram(r) ? r.d < 1.9 : MAP.wayCls[r.w] < 7 || MAP.wayCls[r.w] === 9); let P = null;
+  for (const o of [2.8, 3.8, 5]) { for (const d of [15, 12, 18, 9, 6]) { for (const s of [1, -1]) { const p = x + ux * d - uz * o * s, q = z + uz * d + ux * o * s; if (free(p, q)) { P = [p, q]; break; } } if (P) break; } if (P) break; }
+  if (!P) return; const [p, q] = P, g = Math.max(MAP.ground(p, q), y - 1), vx = p - x, vz = q - z, l = Math.hypot(vx, vz), nx = vx / l, nz = vz / l, brown = rgb('#7a4a2c'); mast(B, w, a, t ? .999 : .001, 2.6, 6.2, 5.6);
+  B.box(p, g + 3.3, q, .28, 7.6, .28, C.pole); for (const [h0, h1, k] of [[5.74, 6.05, .05], [6.49, 6.75, .035]]) { const e = [p, y + h1, q], c = [p - nx * 1.3, y + lerp(h0, h1, 1 - 1.3 / l), q - nz * 1.3]; B.beam([x, y + h0, z], e, k, C.dark); B.beam([c[0], c[1], c[2]], [c[0] + nx * .5, c[1] + (h1 - h0) * .5 / l, c[2] + nz * .5], .13, brown); }
+  B.box(p + nx * .32, g + 2.5, q + nz * .32, .26, 1.3, .26, C.dark); B.beam([p + nx * .32, g + 3.1, q + nz * .32], [p + nx * .32, y + 6.05, q + nz * .32], .03, C.dark);
+  const sx = p + nx * 3.4, sz = q + nz * 3.4; if (free(sx, sz, .2)) { const sg = MAP.ground(sx, sz); B.beam([p, y + 6.6, q], [sx, sg + .15, sz], .05, C.pole); B.box(sx, sg + .1, sz, .5, .3, .5, C.concrete); }
+}
 function mast(B, w, a, t, o, h, wire) {
   const x0 = lerp(MAP.X[a], MAP.X[a + 1], t), z0 = lerp(MAP.Z[a], MAP.Z[a + 1], t), m = miter(w, a), s = MAP.roadsAt(x0 + m[0] * o, z0 + m[1] * o, .3).some(r => MAP.wayCls[r.w] !== 10 ? r.d < r.half : r.d < 1.8) ? -1 : 1, x = x0 + m[0] * o * s, z = z0 + m[1] * o * s, up = (MAP.ptF[a] | MAP.ptF[a + 1]) & 1, y = up ? lerp(MAP.Y[a], MAP.Y[a + 1], t) : MAP.ground(x0, z0);
   if ([[x, z], [x0, z0]].some(p => MAP.roadsAt(...p, 2.4).some(r => r.w !== w && r.y > y + 3 && r.y < y + h + 1.5))) return;   // сверху мост: мачта прошла бы сквозь него

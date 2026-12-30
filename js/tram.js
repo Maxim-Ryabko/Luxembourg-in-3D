@@ -204,8 +204,8 @@ window.TRAM = (() => {
       s: { master: 'Поверните ключ: включите кабину', emergency: 'Отпустите экстренный тормоз', pantoUp: 'Поднимите пантограф', pantoDown: 'Провода нет: опустите пантограф', spring: 'Стояночный тормоз: поставьте AUTO', direction: 'Поставьте направление вперёд', lights: 'Включите наружный свет', close: 'Закройте двери', chime: 'Двери закрываются', trip: 'Дождитесь остановки, рычаг на 0', vigil: 'Бдительность: троньте любой орган', fast: 'Сбавьте скорость', brake: 'Скоро остановка: тормозите', openL: 'Откройте двери слева: Q', openR: 'Откройте двери справа: E', board: 'Пассажиры входят', noplat: 'Платформы нет: двери не открыть', wrongL: 'Платформа слева: Q', wrongR: 'Платформа справа: E', pantoStop: 'Пантограф — только на остановке', go: 'Готово: рычаг вперёд', run: 'В пути', stop: 'Сначала остановитесь', hold: 'Подъезжайте дальше к платформе' },
       l: { lever: '', master: 'КАБИНА', direction: 'НАПРАВЛЕНИЕ', lights: 'НАРУЖНЫЙ СВЕТ', wipers: 'ДВОРНИК', emergency: 'ЭКСТРЕННЫЙ СТОП', lampL: 'КОНТРОЛЬ ДВЕРЕЙ', spring: 'СТОЯНОЧНЫЙ', lampP: 'ЗАТОРМОЖЕН', pantoDown: 'ПАНТ. ВНИЗ', pantoUp: 'ПАНТ. ВВЕРХ', doorL: 'ДВЕРИ СЛЕВА', doorR: 'ДВЕРИ СПРАВА', bell: 'ЗВОНОК' }, sp: ['СНЯТ', 'AUTO', 'ПОЛН.'] }
   };
-  const KEYS = { KeyK: 'master', KeyT: 'direction', KeyF: 'lights', KeyV: 'wipers', Space: 'emergency', KeyX: 'zero', KeyZ: 'spring', KeyB: 'bell', KeyP: 'panto', KeyQ: 'doorL', KeyE: 'doorR', Slash: 'mode' };
-  const HINT = { master: 'K', direction: 'T', lights: 'F', wipers: 'V', emergency: 'Space', spring: 'Z', bell: 'B', pantoUp: 'P', pantoDown: 'P', doorL: 'Q', doorR: 'E' }, STEP = 5;
+  const KEYS = { Digit0: 'master', KeyT: 'direction', KeyL: 'lights', KeyO: 'wipers', Space: 'emergency', KeyX: 'zero', KeyR: 'spring', KeyB: 'bell', KeyI: 'panto', KeyF: 'door', KeyQ: 'doorL', KeyE: 'doorR', Slash: 'mode' };
+  const HINT = { master: '0', direction: 'T', lights: 'L', wipers: 'O', emergency: 'Space', spring: 'R', bell: 'B', pantoUp: 'I', pantoDown: 'I', doorL: 'Q', doorR: 'E' }, STEP = 5;
   /* модули пульта: размер, органы [x, y, вид, цвет] в метрах от середины нижнего края */
   const MOD = {
     L: { w: .42, h: .54, c: { master: [.1, .455, 'knob'], direction: [.1, .27, 'knob'], spring: [.1, .085, 'knob'] } },
@@ -284,6 +284,7 @@ window.TRAM = (() => {
       panto = up => { if (!C.master || up === C.panto) return; if (!still() || !S.side) return deny('pantoStop'); C.panto = up; };
     const turn = id => { if (id === 'master') { C.master = !C.master; if (!C.master) C.lever = raw = 0; } else if (id === 'spring') C.spring = (C.spring + 1) % 3; else C[id] = !C[id]; };
     function press(id, side = 0) {
+      if (id === 'door') id = C.doorL ? 'doorL' : C.doorR ? 'doorR' : S.side < 0 ? 'doorL' : 'doorR';   // F: двери у платформы
       idle = 0; if (id !== 'lever') snd('click'); const m = C.master;
       if (id === 'emergency') { C.emergency = !C.emergency; C.lever = raw = 0; } else if (id === 'mode') api.mode = side ? side < 0 ? 'easy' : 'real' : mode === 'easy' ? 'real' : 'easy'; else if (id === 'zero') setLever(0); else if (id === 'direction') { if (!still()) return deny('stop'); if (C.direction) { way = C.direction; C.direction = 0; } else C.direction = -way; }
       else if (id === 'bell') C.bell = true; else if (id === 'pantoUp') panto(true); else if (id === 'pantoDown') panto(false); else if (id === 'panto') panto(!C.panto); else if (id === 'doorL' || id === 'doorR') { if (C[id]) shut(false); else opening(id === 'doorL' ? -1 : 1); } else turn(id);

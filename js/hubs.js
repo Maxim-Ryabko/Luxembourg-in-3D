@@ -92,6 +92,7 @@ HUBS.init = function (scene) {
 /* платформа вдоль настоящей линии пути. t — метры вдоль пути от точки остановки, o — в сторону от оси.
    pt → [x, верх, z, направление], runs — куски [от, до, ширина], free(t) — есть ли здесь платформа */
 HUBS.deck = function (r, i, sd) {
+  const at = (r, s) => { const f = s / r.ds, k = clamp(Math.floor(f), 0, r.n - 2), u = f - k; return [lerp(r.x[k], r.x[k + 1], u), lerp(r.y[k], r.y[k + 1], u), lerp(r.z[k], r.z[k + 1], u)]; };   // своя, чтобы файл работал и без game.js
   const s0 = i * r.ds, end = (r.n - 1) * r.ds, base = s => { const e = clamp(s, 1, end - 1), q = at(r, e), a0 = at(r, clamp(e - 5, 0, end)), a1 = at(r, clamp(e + 5, 0, end)), a = Math.atan2(a1[0] - a0[0], a1[2] - a0[2]); return [q[0] + Math.sin(a) * (s - e), (a0[1] + q[1] + a1[1]) / 3, q[2] + Math.cos(a) * (s - e), a]; };
   const pt = (t, o) => { const b = base(s0 + t); return [b[0] - Math.cos(b[3]) * sd * o, b[1] + .41, b[2] + Math.sin(b[3]) * sd * o, b[3]]; };
   // какой ширины платформа помещается: улицы и соседние рельсы не накрываем
