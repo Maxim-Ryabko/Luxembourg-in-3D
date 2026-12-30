@@ -17,10 +17,17 @@ const CALLS = window.CALLS = { wait: 25, no: 0, last: '', TR: [], len: 0 };
     { for: 'amb', pay: 240, mate: 'samu', name: Q('Serious accident', 'Schwéieren Accident', 'Тяжёлая авария'), text: Q('Serious accident at {p}. Go there together with the SAMU.', 'Schwéieren Accident bei {p}. Fuer zesumme mam SAMU dohin.', 'Тяжёлая авария у {p}. Езжайте вместе с SAMU.'), to: [['load'], ['hosp']] },
     { for: 'samu', pay: 170, name: Q('Doctor needed', 'Dokter gebraucht', 'Нужен врач'), text: Q('The ambulance crew at {p} needs a doctor.', 'D’Ambulanz bei {p} brauch en Dokter.', 'Скорой у {p} нужен врач.'), to: [['care']] },
     { for: 'samu', pay: 260, mate: 'ambulance', name: Q('Between life and death', 'Et geet ëm Liewen an Doud', 'Между жизнью и смертью'), text: Q('Someone is not breathing at {p}. Help, then lead the ambulance to the hospital.', 'Bei {p} otemt ee net méi. Hëllef, da fuer der Ambulanz vir bis an d’Spidol.', 'У {p} человек не дышит. Помогите ему, потом ведите скорую в больницу.'), to: [['care'], ['hosp']] },
-    { for: 'samu', pay: 180, near: 1, name: Q('Very close to you', 'Ganz no bei dir', 'Совсем рядом с вами'), text: Q('A cyclist fell at {p}, very close to you.', 'Bei {p} ass e Vëlosfuerer gefall, ganz no bei dir.', 'У {p} упал велосипедист, это совсем рядом с вами.'), to: [['care']] }
+    { for: 'samu', pay: 180, near: 1, name: Q('Very close to you', 'Ganz no bei dir', 'Совсем рядом с вами'), text: Q('A cyclist fell at {p}, very close to you.', 'Bei {p} ass e Vëlosfuerer gefall, ganz no bei dir.', 'У {p} упал велосипедист, это совсем рядом с вами.'), to: [['care']] },
+    { for: 'fire', pay: 120, name: Q('Burning bins', 'Brennend Poubellen', 'Горят контейнеры'), text: Q('Bins are burning at {p}.', 'Bei {p} brennen Poubellen.', 'У {p} горят мусорные контейнеры.'), to: [['fire', 'bin']] },
+    { for: 'fire', pay: 190, name: Q('Car on fire', 'En Auto brennt', 'Горит машина'), text: Q('A car is on fire at {p}. Hurry there.', 'Bei {p} brennt en Auto. Fuer séier dohin.', 'У {p} горит машина. Гоните туда.'), to: [['fire', 'car']] },
+    { for: 'fire', pay: 260, name: Q('House fire', 'En Haus brennt', 'Пожар в доме'), text: Q('A house is burning at {p}.', 'Bei {p} brennt en Haus.', 'У {p} горит дом.'), to: [['fire', 'house']] },
+    { for: 'fire', pay: 110, near: 1, name: Q('Very close to you', 'Ganz no bei dir', 'Совсем рядом с вами'), text: Q('Smoke is coming from the bins at {p}, very close to you.', 'Bei {p} dampen d’Poubellen, ganz no bei dir.', 'У {p} дымятся контейнеры, это совсем рядом с вами.'), to: [['fire', 'bin']] },
+    { for: 'fire', pay: 120, name: Q('Fire alarm', 'Feieralarm', 'Сработала сигнализация'), text: Q('A fire alarm went off at {p}. Drive there and check it.', 'Bei {p} ass e Feieralarm lassgaangen. Fuer dohin a kuck no.', 'У {p} сработала пожарная сигнализация. Поезжайте и проверьте.'), to: [['go'], ['guard', 12]] },
+    { for: 'fire', pay: 230, name: Q('Accident with fire', 'Accident mat Feier', 'Авария с пожаром'), text: Q('A car is burning after an accident at {p}. Put it out and secure the place.', 'Bei {p} brennt en Auto no engem Accident. Läsch et a sécher d’Plaz of.', 'У {p} после аварии горит машина. Потушите её и прикройте место.'), to: [['fire', 'car'], ['guard', 12]] },
+    { for: 'fire', pay: 300, mate: 'ambulance', from: 1, name: Q('Fire and rescue', 'Läschen a retten', 'Потушить и спасти'), text: Q('A house is burning at {p}. After the fire, lead the ambulance to the hospital.', 'Bei {p} brennt en Haus. No der Feier fuer der Ambulanz vir bis an d’Spidol.', 'У {p} горит дом. После пожара проведите скорую до больницы.'), to: [['fire', 'house'], ['hosp']] }
   ];
   C.deck = DECK;
-  const kind = m => m.type === 'ambulance' ? 'amb' : m.type === 'samu' ? 'samu' : m.t.pol ? 'pol' : '';
+  const kind = m => m.type === 'ambulance' ? 'amb' : m.type === 'samu' ? 'samu' : m.type === 'fire' ? 'fire' : m.t.pol ? 'pol' : '';
   /* места — остановки: у них есть имена, которые все знают */
   const places = () => { if (C.PL) return C.PL; const M = new Map(); for (const r of MAP.routes) for (const [i, n] of r.stops) { const s = n.split(', ').pop().split(' / ')[0]; if (!M.has(s)) M.set(s, { n: s, x: r.x[i], z: r.z[i] }); } return C.PL = [...M.values()]; };
   C.where = (p, lo, hi) => {
@@ -29,7 +36,7 @@ const CALLS = window.CALLS = { wait: 25, no: 0, last: '', TR: [], len: 0 };
   };
   C.start = d => {
     const p = GAME.player, q = d.now ? { x: p.x, z: p.z, n: '' } : C.where(p, d.near ? 90 : 250, d.near ? 330 : 850); if (!q) return false; C.last = q.n; const H = EM.HOSP.slice().sort((a, b) => Math.hypot(a[1] - q.x, a[2] - q.z) - Math.hypot(b[1] - q.x, b[2] - q.z))[0], text = {}; for (const l in d.text) text[l] = d.text[l].replace(P, q.n);
-    const steps = d.to.map(([a, n]) => a === 'hosp' ? ['hosp', [H[1], H[2]], H[0]] : a === 'guard' ? [a, [q.x, q.z], n] : a === 'chase' ? [a, [q.x, q.z], [one(['birdie', 'auron3', 'lynx', 'cela', 'e3']), 13, 18]] : [a, [q.x, q.z], q.n]);
+    const steps = d.to.map(([a, n]) => a === 'hosp' ? ['hosp', [H[1], H[2]], H[0]] : a === 'guard' ? [a, [q.x, q.z], n] : a === 'chase' ? [a, [q.x, q.z], [one(['birdie', 'auron3', 'lynx', 'cela', 'e3']), 13, 18]] : [a, [q.x, q.z], q.n, n]);
     if (!MISSION.live({ name: d.name, text, pay: d.pay, steps, slips: 3, pace: 5, mate: d.mate, from: d.from || 0 })) return false; GAME.snd('event', 'call'); GAME.toast(d.name[LANG] || d.name.en, true); return true;
   };
   C.pause = ok => { C.no = ok ? 0 : C.no + 1; C.wait = ok ? 30 + Math.random() * 40 : C.no > 1 ? 180 : 60; };

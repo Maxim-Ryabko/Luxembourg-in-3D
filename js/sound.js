@@ -39,7 +39,7 @@ window.SOUND = (() => {
     /* спецмашины: 1 — гудок, 2 — короткий сигнал */
     pol1(t) { blare(t, .75, [[392, 392], [494, 494]], 'square', 1900, .06); }, pol2(t) { for (const k of [0, .3]) blare(t + k, .27, [[620, 1450]], 'square', 2600, .075); },
     amb1(t) { blare(t, .8, [[311, 311], [370, 370], [466, 466]], 'sawtooth', 1700, .07); }, amb2(t) { [435, 580, 435, 580].forEach((f, i) => blare(t + i * .24, .23, [[f, f], [f * 2.01, f * 2.01]], 'sawtooth', 2400, .06)); },
-    fire1(t) { blare(t, 1.15, [[147, 147], [185, 185], [220, 220]], 'sawtooth', 1100, .11); puff(t + 1.1, .3, .1, 'highpass', 2600); }, fire2(t) { [370, 494, 370, 494].forEach((f, i) => blare(t + i * .36, .35, [[f, f], [f * 1.5, f * 1.5]], 'sawtooth', 1700, .08)); },
+    hose(t) { puff(t, 1.2, .05, 'highpass', 1500); }, fire1(t) { blare(t, 1.15, [[147, 147], [185, 185], [220, 220]], 'sawtooth', 1100, .11); puff(t + 1.1, .3, .1, 'highpass', 2600); }, fire2(t) { [370, 494, 370, 494].forEach((f, i) => blare(t + i * .36, .35, [[f, f], [f * 1.5, f * 1.5]], 'sawtooth', 1700, .08)); },
     bell(t) { for (const k of [0, .19]) for (const [f, v, d] of [[1660, .13, .7], [2490, .06, .5], [4120, .035, .3]]) tone(f, t + k, d, v); puff(t, .03, .06, 'bandpass', 4200, 1, 0, fx, .002); },
     doorwarn(t) { for (let i = 0; i < 6; i++) tone(1450, t + i * .34, .15, .07, 'sine'); }, refuse(t) { tone(240, t, .1, .09, 'triangle'); tone(190, t + .13, .14, .09, 'triangle'); }, vigil(t) { for (let i = 0; i < 9; i++) tone(980, t + i * .5, .2, .09, 'square'); },
     click(t) { puff(t, .02, .16, 'bandpass', 2600, 1.4, 0, fx, .001); tone(240, t, .03, .06, 'triangle'); },

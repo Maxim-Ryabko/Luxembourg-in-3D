@@ -150,15 +150,21 @@ function raised(w, a, s, t) {
 }
 /* высота покрытия над землёй в любой точке у дороги */
 function lift(x, z, y) { for (const q of MAP.roadsAt(x, z, 1.9)) { const c = MAP.wayCls[q.w]; if (c < 2 || c > 5 || q.d < q.half || Math.abs(q.y - y) > 1.5) continue; const a = q.a, s = (z - MAP.Z[a]) * (MAP.X[a + 1] - MAP.X[a]) - (x - MAP.X[a]) * (MAP.Z[a + 1] - MAP.Z[a]) > 0 ? 1 : -1; if (raised(q.w, a, s, q.t)) return WALK(); } return .07; }
+/* Есть ли жильё рядом (дом не дальше 40–80 м) или людное место: вдоль загородного шоссе пешком не ходят */
+const town = (x, z) => { const I = Math.floor(x / 40), J = Math.floor(z / 40); for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) if ((MAP.bGrid.get((I + i) * 10007 + J + j) || []).length) return true; return busy(x, z) > .45; };
+/* разделительная полоса: за этим краем односторонней дороги идёт встречная или вторая проезжая часть того же шоссе */
+function median(w, a, s, x, z, y) { if (!(MAP.wayF[w] & 1) || MAP.wayF[w] & 16) return false; const dx = MAP.X[a + 1] - MAP.X[a], dz = MAP.Z[a + 1] - MAP.Z[a], l = Math.hypot(dx, dz) || 1, nx = -dz / l * s, nz = dx / l * s; for (const o of [2, 5, 8, 11]) for (const q of MAP.roadsAt(x + nx * o, z + nz * o, .5)) { const c = MAP.wayCls[q.w]; if (q.w === w || c > 4 || !(MAP.wayF[q.w] & 1) || MAP.wayF[q.w] & 16 || Math.abs(q.y - y) > 2.5) continue; const ex = MAP.X[q.a + 1] - MAP.X[q.a], ez = MAP.Z[q.a + 1] - MAP.Z[q.a]; if (Math.abs(ex * dx + ez * dz) / l / (Math.hypot(ex, ez) || 1) > .9) return true; } return false; }
 const built = new Set(), queue = [], pieces = [], ends = new Map(), pts = new Map(), ekey = (x, z) => Math.floor(x / 9) * 7919 + Math.floor(z / 9);
 let job = null, near = [], sum = 0;
 function* build(w) {
   const c = MAP.wayCls[w], hw = MAP.wayW[w] / 20, s = MAP.start[w], e = MAP.start[w + 1] - 1, ped = c === 7, lanes = ped ? (hw > 3 ? [-hw * .7, -hw * .25, hw * .25, hw * .7] : [-hw * .45, hw * .45]) : c === 5 ? [-hw - OFF] : [-hw - OFF, hw + OFF]; let n = 0;
   for (const o of lanes) {
     if (!ped && o < 0 && MAP.wayF[w] & 16) continue;
-    const x = [], y = [], z = [], ok = [];
+    const x = [], y = [], z = [], ok = [], bare = [], br = MAP.wayF[w] & 2;
     for (let a = s; a < e; a++) { const m0 = miter(w, a), m1 = miter(w, a + 1), up = (MAP.ptF[a] | MAP.ptF[a + 1]) & 1, L = Math.hypot(MAP.X[a + 1] - MAP.X[a], MAP.Z[a + 1] - MAP.Z[a]), k = Math.max(1, Math.round(L / STEP));
-      for (let i = a === s ? 0 : 1; i <= k; i++) { const t = i / k, X = lerp(MAP.X[a], MAP.X[a + 1], t) + lerp(m0[0], m1[0], t) * o, Z = lerp(MAP.Z[a], MAP.Z[a + 1], t) + lerp(m0[1], m1[1], t) * o, Y = up ? lerp(MAP.Y[a], MAP.Y[a + 1], t) : MAP.ground(X, Z); let q = up && Y < MAP.ground(X, Z) - .12 ? 1 : check(X, Z, Y, w); if (!q && !ped && ownRoad(X, Z, w, hw + .35)) q = 1; x.push(X); y.push(Y + (ped ? .12 : raised(w, a, Math.sign(o), t) ? WALK() : .07)); z.push(Z); ok.push(q); if (++n % 24 === 0) yield; } }
+      for (let i = a === s ? 0 : 1; i <= k; i++) { const t = i / k, X = lerp(MAP.X[a], MAP.X[a + 1], t) + lerp(m0[0], m1[0], t) * o, Z = lerp(MAP.Z[a], MAP.Z[a + 1], t) + lerp(m0[1], m1[1], t) * o, Y = up ? lerp(MAP.Y[a], MAP.Y[a + 1], t) : MAP.ground(X, Z); let q = up && Y < MAP.ground(X, Z) - .12 ? 1 : check(X, Z, Y, w); if (!q && !ped && ownRoad(X, Z, w, hw + .35)) q = 1; const kerb = !ped && raised(w, a, Math.sign(o), t); if (!q && !ped && (!(br || town(X, Z)) || c < 5 && median(w, a, Math.sign(o), X, Z, Y))) q = 1; bare.push(!ped && !kerb); x.push(X); y.push(Y + (ped ? .12 : kerb ? WALK() : .07)); z.push(Z); ok.push(q); if (++n % 24 === 0) yield; } }
+    // тротуара нет: до 9 м (въезд, угол) пройти можно, дальше человек оказался бы на дороге или в траве
+    for (let i = 0; i < ok.length;) { if (!bare[i]) { i++; continue; } let j = i; while (j < ok.length && bare[j]) j++; if ((j - i) * STEP > 9) ok.fill(1, i, j); i = j; }
     // вдоль проезда во дворе идти нельзя, поперёк можно
     for (let i = 0; i < ok.length;) { if (ok[i] !== 2) { i++; continue; } let j = i; while (j < ok.length && ok[j] === 2) j++; if ((j - i) * STEP > 11) ok.fill(1, i, j); i = j; }
     for (let i = 0; i < ok.length;) { if (ok[i] === 1) { i++; continue; } let j = i; while (j < ok.length && ok[j] !== 1) j++; if (j - i >= 3) add(x.slice(i, j), y.slice(i, j), z.slice(i, j), w, ped); i = j; }
