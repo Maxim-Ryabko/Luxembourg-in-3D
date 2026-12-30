@@ -176,7 +176,7 @@ window.PLACES = {
       F.box(-U + 12, 12, 13, 5, 28, 5, Q.glass); for (const a of [-2.5, 2.5]) for (const b of [-2.5, 2.5]) F.box(-U + 12 + a, 12, 13 + b, .5, 28, .5, Q.pale); for (let y = 2; y < 25; y += 3.4) F.box(-U + 12, y, 13, 5.2, .25, 5.2, Q.pale); F.box(-U + 12, 24, 13, 5.7, 4.6, 5.7, Q.dark); F.box(-U + 12, 26.4, 13, 6, .4, 6, Q.pale); F.clock(-U + 12, 24, 15.9, 1.7); const [cx, , cz] = F.p(-U + 12, 0, 13); for (let k = 1; k < 4; k++) frame(cx, cz, Math.sin(F.ry + k * Math.PI / 2), Math.cos(F.ry + k * Math.PI / 2), F.y).clock(0, 24, 2.9, 1.7);
     }
 
-    for (const [X, m] of [[B, CITY.mat.solid], [W, CITY.mat.wall]]) { const o = new THREE.Mesh(X.geo(), m); o.castShadow = o.receiveShadow = true; o.frustumCulled = false; o.matrixAutoUpdate = false; scene.add(o); }
+    for (const [X, m] of [[B, CITY.mat.solid], [W, CITY.mat.wall]]) { laneClear(X, inTube); /* фундамент не перегораживает тоннель */ const o = new THREE.Mesh(X.geo(), m); o.castShadow = o.receiveShadow = true; o.frustumCulled = false; o.matrixAutoUpdate = false; scene.add(o); }
     PLACES.stat = { tri: (B.i.length + W.i.length) / 3 };
   }
 };

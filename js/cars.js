@@ -27,7 +27,7 @@ CARS.liverySamu = (g, t, X, Y) => {
   const b = t.belt, re = t.fo - t.L, YL = '#d9ee1f', BL = '#27408f', R = (z0, z1, y0, y1, c) => { g.fillStyle = c; g.fillRect(Math.min(X(z0), X(z1)), Y(y1), Math.abs(X(z1) - X(z0)), Math.abs(Y(y0) - Y(y1))); }, txt = (s, u, v, h, c, w = 900) => { g.fillStyle = c; g.font = `${w} ${h}px Arial, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(s, X(u), Y(v)); };
   R(t.fo + .1, re - .1, b - .5, b - .18, YL); R(t.fo + .1, re - .1, b - .55, b - .5, BL); R(t.fo + .1, re - .1, b - .18, b - .14, BL);
   for (let i = 0; i < 5; i++) { R(re + i * .18, re + i * .18 + .09, b - .5, b - .34, '#c8141d'); R(re + .09 + i * .18, re + i * .18 + .18, b - .34, b - .18, '#c8141d'); }
-  txt('SAMU', -1.35, b - .335, 42, '#1a1f23'); txt('112', .44, b - .06, 15, '#ffffff'); txt('CGDIS', -2.75, b - .07, 13, '#ffffff', 700);
+  txt('SAMU', -1.35, b - .335, 42, '#1a1f23'); txt('112', .44, b - .06, 15, '#ffffff');
 };
 /* раскраска полиции ниже окон: голубые углы, красная диагональ, надпись */
 CARS.livery = (g, t, X, Y) => {

@@ -6,13 +6,13 @@
 (() => {
   const DARK = '#3c434a', WHITE = '#f3f4f2', INK = '#24282c', GREY = '#8d9398';
   const OP = {
-    demy: { c: '#f6b81c', n: 'Demy Schandeler', seat: ['#b3202c', '#d9c8a4'] }, weber: { c: '#7d1f4e', n: 'emile weber', seat: ['#33373c', '#5a2342'] },
-    sales: { c: '#a9d81c', n: 'Sales-Lentz', seat: ['#3a3f45', '#5c6b2a'] }, cfl: { c: '#c5392b', n: 'CFL', seat: ['#34383d', '#8c2a22'] }
+    demy: { c: '#f6b81c', seat: ['#b3202c', '#d9c8a4'] }, weber: { c: '#7d1f4e', seat: ['#33373c', '#5a2342'] },
+    sales: { c: '#a9d81c', seat: ['#3a3f45', '#5c6b2a'] }, cfl: { c: '#c5392b', seat: ['#34383d', '#8c2a22'] }
   };
   const T = BUS.types, add = (k, o) => { T[k] = { col: 'region', ...o }; };
   Object.assign(T.ivaro, { op: OP.demy, paint: undefined }); Object.assign(T.ivaroY, { op: OP.sales, paint: undefined, name: 'Ivaro Crossline S', led: '#f3f6f8' });
   add('mercW', { door: ['in', 'out'], name: 'Mercator eUrban R', note: 'электробус, 12 м', brand: 'mercator', L: 12.1, fo: 2.8, wb: 5.9, roof: 'eco', led: '#eef4ff', face: 'dark', op: OP.weber, line: '111' });
-  add('mercC', { door: ['in', 'out'], name: 'Mercator eUrban CFL', note: 'электробус, 12 м', brand: 'mercator', L: 12.1, fo: 2.8, wb: 5.9, roof: 'eco', led: '#eef4ff', face: 'dark', op: OP.cfl, line: '223' });
+  add('mercC', { door: ['in', 'out'], name: 'Mercator eUrban L', note: 'электробус, 12 м', brand: 'mercator', L: 12.1, fo: 2.8, wb: 5.9, roof: 'eco', led: '#eef4ff', face: 'dark', op: OP.cfl, line: '223' });
   add('mercD', { door: ['in', 'out'], name: 'Mercator Urban Hybrid', note: 'гибрид, 12 м', brand: 'mercator', L: 12.1, fo: 2.75, wb: 5.9, roof: 'hyb', led: '#f3f6f8', face: 'old', op: OP.demy, line: '812' });
   add('mantoW', { door: ['in', 'out'], name: 'Manto City R', note: 'гибрид, 12 м', brand: 'manto', L: 12.1, fo: 2.75, wb: 5.9, roof: 'hyb', led: '#d9ecd8', face: 'manto', op: OP.weber, line: '422' });
   add('sitera', { door: ['arc', 'arc'], name: 'Sitera S 12 LE', note: 'региональный, 12 м', brand: 'sitera', L: 12.2, fo: 2.75, wb: 6.0, roof: 'flat', led: '#ffb43a', face: 'sitera', op: OP.sales, line: '822' });
@@ -47,7 +47,7 @@
       poly(g, [[D(8.0), Y(2.88)], [D(L), Y(2.88)], [D(L), Y(y0)], [D(8.25), Y(y0)]], DARK);
       g.fillStyle = '#f4f6f6'; g.textBaseline = 'middle'; g.textAlign = 'center'; g.font = `700 ${.13 * PX}px Arial`; g.fillText('LUXEMBOURG', D(L - 1.05), Y(2.76));
       if (/^эл/.test(t.note)) { g.font = `600 ${.14 * PX}px Arial`; g.fillText('E L E C T R I C', D(L - 3.1), Y(2.755)); }
-      RGTR.late = () => { logo(g, D(8.1), Y(.9), .23 * PX); g.fillStyle = '#eef1f1'; g.textAlign = 'center'; g.textBaseline = 'middle'; const n = o.n; g.font = `${n === 'CFL' ? 'italic 800' : '700'} ${(n === 'CFL' ? .3 : .15) * PX}px Arial`; g.fillText(n, D(.92), Y(n === 'CFL' ? .82 : 1.09)); };
+      RGTR.late = () => { logo(g, D(8.1), Y(.9), .23 * PX); };
     },
     front(g, t, XF, Y, W, H, s, gb, over) {
       const o = t.op, f = t.face, top = { manto: 1.02, sitera: 1.13 }[f] || gb, [yb, hw, lx, ly, lh] = { dark: [.66, 1.2, -.42, .74, .11], old: [.66, 1.2, -.42, .79, .13], ivaro: [.6, 1.27, -.36, .72, .1], manto: [.8, .6, -.3, .93, .1], sitera: [.93, 1.27, -.28, 1.03, .1] }[f];
