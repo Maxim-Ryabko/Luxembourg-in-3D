@@ -7,8 +7,8 @@ const W = {
   lb: { map: 'Dréck op d’Kaart fir en Zil', radio: 'Radio', none: 'De Radio ass aus', next: 'Nächste Sender', mute: 'Toun aus', loud: 'Toun un', trip: 'Streck', avg: 'Duerchschnëtt', top: 'Maximum', zero: 'Zrécksetzen', km: 'km', kmh: 'km/h' },
   ru: { map: 'Нажмите на карту, чтобы выбрать цель', radio: 'Радио', none: 'Радио выключено', next: 'Другая станция', mute: 'Без звука', loud: 'Со звуком', trip: 'Поездка', avg: 'Средняя', top: 'Наибольшая', zero: 'Обнулить', km: 'км', kmh: 'км/ч' }
 }, w = k => (W[LANG] || W.en)[k];
-const KEY = { left: 'KeyQ', right: 'KeyE', haz: 'KeyX', lit: 'KeyL', sal: 'KeyK', door: 'KeyF', radio: 'KeyN', navi: 'KeyZ', horn: 'KeyH', cam: 'KeyC', snd: 'KeyM', blue: 'KeyB', siren: 'KeyV', pat: 'KeyR', horn2: 'KeyY' };
-const HUE = { left: '#59d36b', right: '#59d36b', lit: '#59d36b', haz: '#ff5a48', sal: '#ffd98a', door: '#ffc64a', blue: '#4ea3ff', siren: '#ff5a48', pat: '#4ea3ff', snd: '#ff5a48' };
+const KEY = { left: 'KeyQ', right: 'KeyE', haz: 'KeyX', lit: 'KeyL', sal: 'KeyK', door: 'KeyF', radio: 'KeyN', navi: 'KeyZ', horn: 'KeyH', cam: 'KeyC', snd: 'KeyM', blue: 'KeyB', siren: 'KeyV', pat: 'KeyR', horn2: 'KeyY', taxi: 'KeyB' };
+const HUE = { left: '#59d36b', right: '#59d36b', lit: '#59d36b', haz: '#ff5a48', sal: '#ffd98a', door: '#ffc64a', blue: '#4ea3ff', siren: '#ff5a48', pat: '#4ea3ff', snd: '#ff5a48', taxi: '#ffd84a' };
 const FONT = (s, b = 700) => `${b} ${s}px "PT Sans Narrow", Barlow, system-ui, sans-serif`, v = $('view'), ray = new T3.Raycaster(), P2 = new T3.Vector2(), held = new Map(), PX = 128;
 const ICON = {
   ...BUSCAB.ICON,
@@ -19,6 +19,7 @@ const ICON = {
   siren(g) { g.beginPath(); for (const [r, o] of [[14, 0], [28, 0], [42, 0]]) { g.moveTo(24 + Math.cos(-.8) * r, 50 + Math.sin(-.8) * r); g.arc(24, 50, r, -.8, .8); } g.stroke(); g.beginPath(); g.arc(22, 50, 7, 0, 7); g.fill(); },
   pat(g) { g.beginPath(); g.moveTo(50, 10); g.lineTo(84, 24); g.lineTo(80, 58); g.quadraticCurveTo(72, 80, 50, 90); g.quadraticCurveTo(28, 80, 20, 58); g.lineTo(16, 24); g.closePath(); g.stroke(); g.beginPath(); g.moveTo(34, 50); g.lineTo(46, 62); g.lineTo(68, 36); g.stroke(); },
   horn2(g) { BUSCAB.ICON.horn(g); g.beginPath(); g.arc(64, 50, 34, -.7, .7); g.stroke(); },
+  taxi(g) { g.strokeRect(6, 34, 88, 40); g.fillRect(40, 18, 20, 10); g.font = '900 32px Arial, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('TAXI', 50, 56); },
   car(g) { g.beginPath(); g.moveTo(10, 66); g.lineTo(10, 50); g.lineTo(26, 46); g.lineTo(38, 28); g.lineTo(66, 28); g.lineTo(80, 46); g.lineTo(90, 52); g.lineTo(90, 66); g.closePath(); g.stroke(); for (const x of [30, 70]) { g.beginPath(); g.arc(x, 68, 9, 0, 7); g.fill(); } }
 };
 const icon = (g, n, x, y, s, c, lw = 7) => { g.save(); g.translate(x, y); g.scale(s / 100, s / 100); g.strokeStyle = g.fillStyle = c; g.lineWidth = lw; g.lineJoin = g.lineCap = 'round'; ICON[n](g); g.restore(); };
@@ -43,7 +44,7 @@ function paint(B, L) {
 }
 const lamp = (p, id) => {
   const m = p.m, bl = performance.now() % 800 < 430, turn = d => p.haz || p.ind === d ? bl ? 2 : 1 : 0;
-  switch (id) { case 'left': return turn(1); case 'right': return turn(-1); case 'haz': return p.haz ? bl ? 2 : 1 : 0; case 'lit': return p.lit ?? GAME.night ? 2 : 0; case 'sal': return m.lampOn ? 2 : 0; case 'door': return m.doorTo ? 2 : 0; case 'snd': return GAME.mute ? 2 : 0; case 'blue': return m.mode === 2 ? 2 : 0; case 'siren': return m.siren ? 2 : 0; case 'pat': return m.mode === 1 || m.mode === 2 && m.pt ? 2 : 0; } return 0;
+  switch (id) { case 'left': return turn(1); case 'right': return turn(-1); case 'haz': return p.haz ? bl ? 2 : 1 : 0; case 'lit': return p.lit ?? GAME.night ? 2 : 0; case 'sal': return m.lampOn ? 2 : 0; case 'door': return m.doorTo ? 2 : 0; case 'snd': return GAME.mute ? 2 : 0; case 'blue': return m.mode === 2 ? 2 : 0; case 'taxi': return m.taxiOn ? 2 : 0; case 'siren': return m.siren ? 2 : 0; case 'pat': return m.mode === 1 || m.mode === 2 && m.pt ? 2 : 0; } return 0;
 };
 
 /* ---- приборы за рулём ---- */
@@ -79,6 +80,7 @@ function build(m, g, q) {
   const s = side(ex - .358, y + .066, z0 - .165, .22, -.3); box(s, .285, .18, .02, -.012); const touch = face(s, .27, .1654, S.m);
   /* на телефоне правый край закрыт педалями, а поворотники и гудок есть на экране: клавиш шесть */ const ph = phone(), dr = t.door ? 'door' : 'snd', B = [pad(side(ex - (ph ? .292 : .346), y - .07, z0 - .215, .55, -.3), ph ? ['haz', 'lit', 'sal', dr, 'radio', 'navi'] : ['left', 'haz', 'right', 'lit', 'sal', dr, 'radio', 'navi', 'horn', 'cam'], ph ? 3 : 5, .054, .05)];
   if (em) { const L = ['blue', 'siren', ...(t.pol ? ['pat'] : []), 'horn2']; B.push(pad(side(ex + .295, y - .005, z0 - .17, .4, .3), L, L.length > 3 ? 2 : 1, .062, .058)); }
+  if (t.taxi) B.push(pad(side(ex + .295, y - .005, z0 - .17, .4, .3), ['taxi'], 1, .085, .075));
   m.dash = { keys, touch, B, max: Math.max(120, Math.ceil(t.vmax * 3.6 / 40) * 40) }; wasC = wasS = ''; if (!GAME.player || GAME.player.m !== m) refresh({ m, v: 0 }, true);
 }
 function refresh(p, all) {
@@ -105,6 +107,7 @@ function tap(id) { if (GAME.wake) GAME.wake(); for (const n of ['keydown', 'keyu
 const send = (n, id) => document.body.dispatchEvent(new KeyboardEvent(n, { code: KEY[id], key: KEY[id].slice(3).toLowerCase(), bubbles: true, cancelable: true }));
 /* гудки звучат, пока клавишу держат */
 function press(h, p) { if (h.key) { const id = h.key.userData.id; h.key.userData.t = performance.now(); if (id === 'horn' || id === 'horn2') { if (GAME.wake) GAME.wake(); held.set(p, id); send('keydown', id); } else tap(id); } else { h.zone(); next = 0; wasS = ''; } }
+addEventListener('keydown', e => { const p = GAME.player; if (e.code === 'KeyB' && !e.repeat && GAME.mode === 'drive' && !GAME.paused && p && p.m.em && p.m.t.taxi) EM.taxiLamp(p.m); });
 addEventListener('pointerdown', e => { if (e.target !== v || e.button > 0) return; const h = find(e); if (!h) return; held.set(e.pointerId, ''); e.stopPropagation(); e.preventDefault(); press(h, e.pointerId); }, true);
 addEventListener('pointermove', e => { if (held.has(e.pointerId)) { e.stopPropagation(); return; } if (e.target !== v || e.pointerType !== 'mouse' || e.isTrusted && e.buttons || !on()) return; hot = !!find(e); const c = hot ? 'pointer' : ''; if (v.style.cursor !== c) v.style.cursor = c; }, true);
 for (const n of ['pointerup', 'pointercancel']) addEventListener(n, e => { const id = held.get(e.pointerId); held.delete(e.pointerId); if (id) send('keyup', id); }, true);

@@ -332,10 +332,10 @@ function turn(q, dt) {
 function step(dt) {
   const road = PEOPLE.onRoad; road.length = 0; const cx = cam ? cam.position.x : px, cy = cam ? cam.position.y : 0, cz = cam ? cam.position.z : pz; frame++;
   for (const q of PEOPLE.list) {
-    if ((q.id + frame) % 12 === 0) { const d = Math.hypot(q.x - cx, q.y - cy, q.z - cz), to = d < (q.m === meshes.body ? 50 : 42) ? meshes.body : meshes.lite; if (to !== q.m) { const i = to.take(); if (i >= 0) { q.m.drop(q.i); q.m = to; q.i = i; paint(q); } } }
-    if (q.lead) { const l = q.lead; if ((q.wait -= dt) < 0) { q.wait = .25; q.tuck = check(l.x - l.nx * .6, l.z - l.nz * .6, l.y, -1, .15, .25) === 1 ? 1 : 0; } q.k = damp(q.k ?? q.tuck, q.tuck, 5, dt); const o = lerp(.55, 0, q.k), b = q.k * .85; q.x = l.x - l.nx * o - l.tx * b; q.z = l.z - l.nz * o - l.tz * b; q.y = l.y; q.a = l.a; q.go = l.go; } else if (q.gone) q.go = 0; else if (q.walk) walk(q, dt);
+    if (q.dead) continue; if ((q.id + frame) % 12 === 0) { const d = Math.hypot(q.x - cx, q.y - cy, q.z - cz), to = d < (q.m === meshes.body ? 50 : 42) ? meshes.body : meshes.lite; if (to !== q.m) { const i = to.take(); if (i >= 0) { q.m.drop(q.i); q.m = to; q.i = i; paint(q); } } }
+    if (q.lead) { const l = q.lead; if ((q.wait -= dt) < 0) { q.wait = .25; q.tuck = check(l.x - l.nx * .6, l.z - l.nz * .6, l.y, -1, .15, .25) === 1 ? 1 : 0; } q.k = damp(q.k ?? q.tuck, q.tuck, 5, dt); const o = lerp(.55, 0, q.k), b = q.k * .85; q.x = l.x - l.nx * o - l.tx * b; q.z = l.z - l.nz * o - l.tz * b; q.y = l.y; q.a = l.a; q.go = l.go; } else if (q.gone) q.go = 0; else if (q.act) PEOPLE.act(q, dt); else if (q.walk) walk(q, dt);
     else if (q.pose !== 3) { q.wait -= dt; if (q.wait < 0) { q.wait = rnd(9, 3); q.ta = q.spot.a + rnd(.8, -.8); } q.a = damp(q.a, q.ta ?? q.a, 2, dt); }
-    if (q.grow < 1) q.grow = Math.min(1, q.grow + dt * 1.6); const on = q.walk && !(q.lead && q.lead.dead); { const c = q.lead ? q.lead.cr : q.cr; if (c && c.ph === 2 && c.t > .5 && c.t < c.L - .5) road.push([q.x, q.z]); } q.am = on ? damp(q.am, (q.go || 0) > .001 ? Math.min(1, q.speed / 1.3 + .1) : 0, 10, dt) : 0; if (on) q.ph = (q.ph + (q.go || 0) / (1.42 * q.h) * TAU) % TAU;
+    if (q.grow < 1) q.grow = Math.min(1, q.grow + dt * 1.6); const on = (q.walk || q.act) && !(q.lead && q.lead.dead); { const c = q.lead ? q.lead.cr : q.cr; if (c && c.ph === 2 && c.t > .5 && c.t < c.L - .5) road.push([q.x, q.z]); } q.am = on ? damp(q.am, (q.go || 0) > .001 ? Math.min(1, q.speed / 1.3 + .1) : 0, 10, dt) : 0; if (on) q.ph = (q.ph + (q.go || 0) / (1.42 * q.h) * TAU) % TAU;
     const s = Math.sin(q.a), c = Math.cos(q.a), h = q.h * q.grow, w = q.wd * q.grow; q.m.put(q.i, q.x, q.y, q.z, s, c, w, h, q.ph, q.am, q.hs, q.of); for (const [k, j] of q.items) meshes[k].put(j, q.x, q.y, q.z, s, c, k === 'dog' || k === 'pram' ? q.grow : w, k === 'dog' || k === 'pram' ? q.grow : h, k === 'dog' ? q.ph * 2 : q.ph, k === 'dog' ? 1 : q.am, 0, 0);
   }
   for (const k in meshes) meshes[k].send();
@@ -371,11 +371,18 @@ PEOPLE.update = function (dt, x, z, high) {
   const lim = fill ? 6 : .6; while ((job || queue.length) && performance.now() - t0 < lim) { if (!job) { job = build(queue.shift()); queue.shift(); } if (job.next().done) job = null; }
   // зебры связываем с тротуарами, когда улицы вокруг готовы
   if (!queue.length && !job && znear.length) for (let k = 0; k < (fill ? 60 : 4) && performance.now() - t0 < lim + .3; k++) { const Z = znear[zi++ % znear.length]; if (Z.q < 0 || Z.q !== pieces.length && !Z.ok) join(Z); }
-  tick -= dt; if (tick <= 0) { tick = .5; survey(); for (const q of PEOPLE.list) if (!q.dead && !q.lead && (q.gone && !seen(q.x, q.y, q.z, Math.hypot(q.x - px, q.z - pz)) || Math.hypot(q.x - px, q.z - pz) > R + 45)) kill(q); let over = PEOPLE.list.length - want - 8; if (over > 0) for (const q of PEOPLE.list) { if (over <= 0) break; if (q.dead || q.lead || q.cr || seen(q.x, q.y, q.z, Math.hypot(q.x - px, q.z - pz))) continue; over -= q.mate ? 2 : 1; kill(q); } sweep(); }
+  tick -= dt; if (tick <= 0) { tick = .5; survey(); for (const q of PEOPLE.list) if (!q.dead && !q.lead && (q.gone && !seen(q.x, q.y, q.z, Math.hypot(q.x - px, q.z - pz)) || Math.hypot(q.x - px, q.z - pz) > R + 45)) kill(q); let over = PEOPLE.list.length - want - 8; if (over > 0) for (const q of PEOPLE.list) { if (over <= 0) break; if (q.dead || q.lead || q.cr || q.act || seen(q.x, q.y, q.z, Math.hypot(q.x - px, q.z - pz))) continue; over -= q.mate ? 2 : 1; kill(q); } sweep(); }
   if (PEOPLE.list.length < want) for (let k = 0, n = fill ? 400 : 14; k < n && PEOPLE.list.length < want && performance.now() - t0 < lim + .4; k++) spawn();
   if (fill) { calm += dt; if (calm > 2.5 || !queue.length && !job && PEOPLE.list.length >= want * .97 && calm > .6) fill = false; }
   step(Math.min(dt, .1)); PEOPLE.ms = performance.now() - t0;
 };
 let sx = 0, sz = 0;
-Object.assign(PEOPLE, { check, pieces, house, meshes, zebras: () => znear, busy, spots: () => spots, state: () => ({ want, fill, left: queue.length / 2 }) });
+/* человек у остановки выходит на ближайший тротуар: точка не дальше 18 м, и прямая до неё не задевает дорогу, рельсы и дом. false — такой нет */
+PEOPLE.release = function (q) {
+  const L = [], I = Math.floor(q.x / 9), J = Math.floor(q.z / 9); for (let a = -2; a < 3; a++) for (let b = -2; b < 3; b++) { const P = pts.get((I + a) * 7919 + J + b); if (P) for (let k = 0; k < P.length; k += 2) { const p = P[k], i = Math.min(P[k + 1], p.n - 2), d = Math.hypot(p.x[i] - q.x, p.z[i] - q.z); if (d > .3 && d < 18 && Math.abs(p.y[i] - q.y) < 1.2) L.push([d + Math.random() * 4, p, i, d]); } }
+  L.sort((a, b) => a[0] - b[0]); for (const [, p, i, d] of L.slice(0, 14)) { const n = Math.ceil(d / .6); let ok = true; for (let k = 1; k < n && ok; k++) { const t = k / n; if (t * d < 1) continue; ok = check(lerp(q.x, p.x[i], t), lerp(q.z, p.z[i], t), lerp(q.y, p.y[i], t), -1, .05, .2) !== 1; } if (!ok) continue;
+    q.walk = true; q.p = p; q.k = i; q.t = 0; q.dir = Math.random() < .5 ? 1 : -1; q.side = rnd(.1, -.1); q.lat = 0; q.bx = q.x; q.bz = q.z; p.who.push(q); q.link = { x: q.x, y: q.y, z: q.z, X: p.x[i], Y: p.y[i], Z: p.z[i], L: d, t: 0 }; q.tx = (p.x[i] - q.x) / d; q.tz = (p.z[i] - q.z) / d; return true; }
+  return false;
+};
+Object.assign(PEOPLE, { born, dress, kill, paint, places, lift, dens: () => dens, check, pieces, house, meshes, zebras: () => znear, busy, spots: () => spots, state: () => ({ want, fill, left: queue.length / 2 }) });
 })();
