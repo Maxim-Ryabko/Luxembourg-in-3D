@@ -104,12 +104,12 @@ function tick(now) {
   } else if (w === 'map') { const d = hit(12) ? 'u' : hit(13) ? 'd' : hit(14) ? 'l' : hit(15) ? 'r' : ''; if (d) { move(d); if (cur) { H.x = at.x; H.y = at.y; H.t = 0; } } else if (rx || ry || lx || ly) mark(null); guide(w, rx || lx, ry || ly, dt, now, b, hit); if (hit(1) || hit(9) || hit(3)) tap('Escape'); }
   else {
     { const k = seat(w); if (k !== sat) { sat = k; cursor(k); prev = b; return; } } /* сел в кабину трамвая или автобуса — курсор появляется сам, ○ или тачпад его убирает */ const c0 = H.on; if (c0 && !seat(w)) cursor(false); const free = w === 'drive' && !H.hot; /* в автобусе ✕ мимо тумблеров открывает двери */ if (H.on) guide(w, rx, ry, dt, now, b, hit); else look(w, rx, ry, dt);
-    if (hit(8) || hit(17)) { if (seat(w)) cursor(!H.on); else { pick = true; at = null; drop(); prev = b; return; } } else if (c0 && hit(1)) cursor(false);
+    if (hit(8) || hit(17)) { if (seat(w)) cursor(!H.on); else { pick = true; at = null; drop(); prev = b; return; } } else if (c0 && hit(1) && !ask()) cursor(false);
     const tr = i => p.b[i] > .04 ? clamp(((p.b[i] - .04) / .62) ** .8, .15, 1) : 0;
     if (w === 'drive') { GAME.pad = { steer: Math.sign(lx) * Math.abs(lx) ** 1.15, gas: tr(7), brk: tr(6) }; hold('Space', b[2]); const q = GAME.player.bump || 0; if (q > bump + .3) rumble(.8, 260); bump = q; }
     else if (w === 'tram') { hold('KeyW', b[7]); hold('KeyS', b[6]); hold('Space', b[10] && b[11]); hold('KeyB', b[1] && !c0); hold('KeyX', b[2]); }
     else if (w === 'fly') { for (const [c, v] of [['KeyW', ly < -.3], ['KeyS', ly > .3], ['KeyA', lx < -.3], ['KeyD', lx > .3], ['KeyE', b[7]], ['KeyQ', b[6]], ['ShiftLeft', b[0] || b[10]]]) hold(c, v); }
-    const q0 = w === 'drive' && ask(); if (q0) { if (hit(0)) CALLS.answer(true); else if (b[1] && prev[1] !== undefined) { if (hit(1)) no = 0; if (no >= 0 && (no += dt) > .7) { no = -1; CALLS.answer(false); } } else if (prev[1] && no > 0) { no = -1; tap('KeyH'); } } const M = MAPS[w === 'drive' && em() ? 'em' : w]; for (const i in M) if (hit(+i) && !(q0 && +i < 2) && !(c0 && +i < 2 && !(free && +i === 0)) && !(w === 'tram' && +i === 11 && b[10])) { const c = typeof M[i] === 'function' ? M[i]() : M[i]; if (c) tap(c); if (where() !== w) break; } label(w);
+    const q0 = w === 'drive' && ask(); if (q0) { if (hit(0) && !(c0 && H.hot)) CALLS.answer(true); /* курсор на кнопке пульта: ✕ нажимает её, а не принимает вызов */ else if (b[1] && prev[1] !== undefined) { if (hit(1)) no = 0; if (no >= 0 && (no += dt) > .7) { no = -1; CALLS.answer(false); } } else if (prev[1] && no > 0) { no = -1; tap('KeyH'); } } const M = MAPS[w === 'drive' && em() ? 'em' : w]; for (const i in M) if (hit(+i) && !(q0 && +i < 2) && !(c0 && +i < 2 && !(free && +i === 0)) && !(w === 'tram' && +i === 11 && b[10])) { const c = typeof M[i] === 'function' ? M[i]() : M[i]; if (c) tap(c); if (where() !== w) break; } label(w);
   }
   prev = b;
 }

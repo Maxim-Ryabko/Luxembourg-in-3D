@@ -89,5 +89,5 @@ addEventListener('pointerdown', e => { if (e.target !== v || e.button > 0) retur
 addEventListener('pointermove', e => { if (held.has(e.pointerId)) { e.stopPropagation(); return; } if (e.target !== v || e.pointerType !== 'mouse' || e.isTrusted && e.buttons || !on()) return; hot = !!find(e); const c = hot ? 'pointer' : ''; if (v.style.cursor !== c) v.style.cursor = c; }, true);
 for (const n of ['pointerup', 'pointercancel']) addEventListener(n, e => { held.delete(e.pointerId); }, true);
 (function loop() { requestAnimationFrame(loop); try { tick(); } catch (e) { if (!loop.said) { loop.said = true; console.error(e); } } })();
-return { on, tick, get cur() { return cur; }, find };
+return { ICON, on: () => on() || typeof CARDASH !== 'undefined' && CARDASH.on(), tick, get cur() { return cur; }, find };
 })();
