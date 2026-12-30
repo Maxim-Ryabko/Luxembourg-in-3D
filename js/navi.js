@@ -44,6 +44,8 @@
     return [...S.values()].flat().sort((p, q) => p.d - q.d);
   }
   const turn = (a, b) => { const d = Math.abs(wrap(b - a)); return d > 2.7 ? 60 : d > 1 ? 4 : d > .5 ? 1.5 : 0; };
+  /* простая дорога важнее пары секунд: каждый съезд, каждая развилка и каждый перестрой с улицы на улицу стоят времени */
+  const extra = (e, f) => { const a = MAP.wayCls[E.W[e]], b = MAP.wayCls[E.W[f]]; if (b === 9) return a !== 9 ? 16 : E.next[e].length > 1 ? 9 : 0; if (a === 9 && b < 2) return 5; return E.next[e].length > 1 && MAP.wayName[E.W[e]] !== MAP.wayName[E.W[f]] ? 2.5 : 0; };
   /* A* по рёбрам: начало уже внутри ребра, поэтому у него своё состояние n + i */
   function search(from, to, gx, gz) {
     const n = E.n, G = new Map(), P = new Map(), shut = new Set(), goal = new Map(); for (const q of to) if (!goal.has(q.e) || goal.get(q.e) > q.t) goal.set(q.e, q.t);
@@ -54,7 +56,7 @@
       if (s >= 2 * n) { const L = []; let q = P.get(s); while (q !== undefined) { L.push(q); q = P.get(q); } return { edges: L.reverse().map(v => v >= n ? from[v - n].e : v), t0: from[L[0] - n].t, t1: goal.get(s - 2 * n) }; }
       const st = s >= n ? from[s - n] : null, e = st ? st.e : s, g = G.get(s), t0 = st ? st.t : 0;
       if (goal.has(e) && goal.get(e) >= t0) { const c = g + (goal.get(e) - t0) * E.sec[e], k = 2 * n + e; if (!(G.get(k) <= c)) { G.set(k, c); P.set(k, s); push(c, k); } }
-      const c0 = g + (1 - t0) * E.sec[e]; for (const f of E.next[e]) { if (shut.has(f)) continue; const c = c0 + turn(E.H[e], E.H[f]); if (!(G.get(f) <= c)) { G.set(f, c); P.set(f, s); push(c + h(f), f); } } }
+      const c0 = g + (1 - t0) * E.sec[e]; let b = P.get(s), bl = E.L[e]; if (b >= n) b = from[b - n] && from[b - n].e; if (bl > 35) b = undefined; for (const f of E.next[e]) { if (shut.has(f)) continue; const c = c0 + turn(E.H[e], E.H[f]) + (b !== undefined && Math.abs(wrap(E.H[f] - E.H[b])) > 2.7 && Math.abs(wrap(E.H[f] - E.H[e])) < 2.7 ? 25 : 0) + (NAVI.plain === false ? 0 : extra(e, f)); if (!(G.get(f) <= c)) { G.set(f, c); P.set(f, s); push(c + h(f), f); } } }
     return null;
   }
   const comp = (x, z, a, y) => { let L = near(x, z, 45, y); if (!L.length) L = near(x, z, 45); if (!L.length) L = near(x, z, 400); if (!L.length) L = near(x, z, 1200); const d0 = L.length ? L[0].d : 0; return L.filter(q => q.d < d0 + 14).slice(0, 10).map(q => ({ ...q, cost: (q.d - d0) * .8 + (Math.cos(E.H[q.e] - a) < -.2 ? 25 : 0) })); };
@@ -73,9 +75,11 @@
       if (rb(f) && !rb(e)) { let n = 0, j = i + 1; for (; j + 1 < edges.length && rb(edges[j]); j++) { if (E.next[edges[j]].some(q => !rb(q))) n++; if (!rb(edges[j + 1])) break; } if (j + 1 < edges.length) { R.turns.push({ m: d, k: 'round', n: Math.max(n, 1), a: wrap(head(Math.min(node[j] + 14, m)) - head(Math.max(d - 14, 0))), s: name(j + 1) }); } i = j; continue; }
       if (rb(f)) continue; const alt = E.next[e].filter(q => q !== f && Math.abs(wrap(E.H[q] - E.H[e])) < 2.7), u = wrap(E.H[f] - E.H[e]); if (Math.abs(u) > 2.7) { R.turns.push({ m: d, k: 'back', a: u, s: name(i + 1) }); continue; } const nm = q => MAP.wayName[E.W[q]]; if (!alt.length && nm(e) === nm(f)) continue; // свернуть больше некуда: говорим, только если это другая улица
       const w = wrap(head(Math.min(d + 12, m)) - head(Math.max(d - 12, 0))), b = Math.abs(w) > Math.abs(u) ? w : u; if (Math.abs(b) > .62) { R.turns.push({ m: d, k: b > 0 ? 'left' : 'right', a: b, s: name(i + 1) }); continue; }
-      if (!alt.length) continue; const o = alt.map(q => wrap(E.H[q] - E.H[e])).sort((p, q) => Math.abs(p) - Math.abs(q))[0], cl = MAP.wayCls[E.W[f]], ce = MAP.wayCls[E.W[e]]; if (Math.abs(o) < .7 && (cl === 9 && ce !== 9 && ce < 2 || Math.abs(u) > Math.abs(o) + .12 && Math.abs(u) > .2 || ce === 9 && cl === 9)) R.turns.push({ m: d, k: u > o ? 'kleft' : 'kright', a: u > o ? .5 : -.5, s: name(i + 1) }); }
+      if (!alt.length) continue; const o = alt.map(q => wrap(E.H[q] - E.H[e])).sort((p, q) => Math.abs(p) - Math.abs(q))[0], cl = MAP.wayCls[E.W[f]], ce = MAP.wayCls[E.W[e]]; if (Math.abs(o) < .7 && (cl === 9 && ce !== 9 && ce < 2 || Math.abs(u) > Math.abs(o) + .12 && Math.abs(u) > .2 || ce === 9 && cl === 9 && !(Math.abs(u) < .12 && Math.abs(o) > Math.abs(u) + .15) /* дорога и так идёт прямо, вбок уходит другая */)) R.turns.push({ m: d, ramp: cl === 9, k: u > o ? 'kleft' : 'kright', a: u > o ? .5 : -.5, s: name(i + 1) }); }
     // два узла одного перекрёстка: один поворот
-    for (let i = R.turns.length - 1; i > 0; i--) { const p = R.turns[i - 1], q = R.turns[i]; if (p.k === 'round' || q.k === 'round' || q.m - p.m > 26) continue; const s = p.a + q.a; if (Math.abs(s) > 2.7) p.k = 'back'; else if (Math.abs(s) < .3) { R.turns.splice(i - 1, 2); i--; continue; } else p.k = Math.abs(s) < .62 ? s > 0 ? 'kleft' : 'kright' : s > 0 ? 'left' : 'right'; p.a = s; p.s = q.s || p.s; R.turns.splice(i, 1); }
+    // угол берём по самой дороге от начала первого до конца последнего: у каждого поворота окно ±12 м, и простая сумма считала один изгиб дважды, поэтому «налево» становилось «развернитесь»
+    for (let i = R.turns.length - 1; i > 0; i--) { const p = R.turns[i - 1], q = R.turns[i], keep = v => v.k === 'kleft' || v.k === 'kright', end = q.end || q.m, near = q.m - p.m <= 26, slip = keep(p) && !keep(q) && q.k !== 'back' && q.a * p.a > 0 && q.m - p.m <= 60; if (p.k === 'round' || q.k === 'round' || !near && !slip) continue;
+      const s = wrap(head(Math.min(end + 12, m)) - head(Math.max(p.m - 12, 0))), g = Math.abs(s); if (g < .3) { const v = [p, q].find(v => v.ramp); if (v) R.turns.splice(i - 1, 2, v); else { R.turns.splice(i - 1, 2); i--; } continue; } p.k = g > 2.7 ? 'back' : g < .62 ? s > 0 ? 'kleft' : 'kright' : s > 0 ? 'left' : 'right'; p.a = s; p.s = q.s || p.s; p.end = end; R.turns.splice(i, 1); }
     return R;
   }
   function pos(R, d) { let a = 0, b = R.m.length - 1; while (b - a > 1) { const c = a + b >> 1; R.m[c] <= d ? a = c : b = c; } const l = R.m[b] - R.m[a], t = l > 0 ? clamp((d - R.m[a]) / l, 0, 1) : 0; return [lerp(R.x[a], R.x[b], t), lerp(R.z[a], R.z[b], t), b, t]; }

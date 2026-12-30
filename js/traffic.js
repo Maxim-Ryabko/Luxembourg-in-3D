@@ -129,7 +129,7 @@ TRAFFIC.waitAt = (J, me, a, dt) => { me.jw = (me.jw || 0) + dt; if (!J.need || S
 /* высота: под мостом и на мосту друг другу не мешают. f — сколько метров до того, на кого смотрим: на уклоне запас больше */
 TRAFFIC.lvl = o => o ? o.f && o.f.length ? o.f[1] : o.y : undefined;
 /* один на мосту, другой под ним: в точке x, z есть вторая дорога, и она ближе к высоте машины с сиреной, чем та, где стоит машина. На въезде дорога одна, там уступают */
-TRAFFIC.over = (x, z, y, qy) => { if (y === undefined || qy === undefined || Math.abs(y - qy) < 2.6) return false; return MAP.roadsAt(x, z, 8).some(r => MAP.wayCls[r.w] < 7 && Math.abs(r.y - y) > 3.2 && Math.abs(r.y - qy) < Math.abs(y - qy) - 2); };
+TRAFFIC.over = (x, z, y, qy) => { if (y === undefined || qy === undefined || Math.abs(y - qy) < 2.6) return false; return MAP.roadsAt(x, z, 8).some(r => (MAP.wayCls[r.w] < 7 || MAP.wayCls[r.w] === 9) && Math.abs(r.y - y) > 3.2 && Math.abs(r.y - qy) < Math.abs(y - qy) - 2); };
 TRAFFIC.apart = (a, b, f = 0) => { const p = TRAFFIC.lvl(a), q = TRAFFIC.lvl(b); return p !== undefined && q !== undefined && Math.abs(p - q) > 3.2 + Math.abs(f) * .06; };
 TRAFFIC.solid = function (x, z) {
   const S = TRAFFIC, B = S.BX = new Map(), add = (X, Z, a, hl, hw, o, y) => { const k = Math.floor(X / 12) * 10007 + Math.floor(Z / 12), q = [X, Z, Math.sin(a), Math.cos(a), hl, hw, o, y], A = B.get(k); A ? A.push(q) : B.set(k, [q]); return q; }; S.addBox = add;
