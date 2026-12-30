@@ -58,14 +58,14 @@ function keyGeo(i) {
 function build(m) {
   if (!A) { A = cv(COL * PX, ROW * PX); D = cv(512, 224); MB = new T3.MeshBasicMaterial({ map: A.t }); MD = new T3.MeshBasicMaterial({ map: D.t }); MF = new T3.MeshLambertMaterial({ color: '#23292d', emissive: '#23292d', emissiveIntensity: .25 }); }
   const G = new T3.Group(), n = DOORS.count(m), z = m.t.fo, side = (x, y, zz, tilt) => { const s = new T3.Group(); s.rotation.order = 'YXZ'; s.rotation.set(-tilt, Math.PI, 0); s.position.set(x, y, zz); G.add(s); return s; }, box = (up, w, h, d, zz) => { const o = new T3.Mesh(new T3.BoxGeometry(w, h, d), MF); o.position.z = zz; up.add(o); };
-  const K = side(.62 - .44, 1.43, z - .67, .5); box(K, COL * CW + .03, ROW * CH + .03, .05, -.036); const keys = [];
+  const K = side(.62 + .4, 1.485, z - .77, .5); K.rotation.y += .12; K.scale.setScalar(.84); /* слева от руля: справа маршрутное табло (cabin.js) */ box(K, COL * CW + .03, ROW * CH + .03, .05, -.036); const keys = [];
   IDS.forEach((id, i) => { if (id[0] === 'd' && +id[1] >= n) return; const o = new T3.Mesh(keyGeo(i), MB); o.position.set((i % COL - (COL - 1) / 2) * CW, ((ROW - 1) / 2 - Math.floor(i / COL)) * CH, 0); o.userData = { id, i, z: 0, r: 0 }; K.add(o); keys.push(o); });
   const S = side(.62, 1.42, z - .7, .45); box(S, .4, .185, .05, -.03); const f = new T3.Mesh(new T3.PlaneGeometry(.377, .165), MD); S.add(f);
   (m.sus && m.sus !== m.body ? m.sus : m.body).add(G); return { m, G, keys, n };
 }
 const on = () => !!(GAME.player && GAME.view === 1 && GAME.mode !== 'fly' && !GAME.paused && !GAME.player.m.em && DOORS.count(GAME.player.m) && !(typeof GARAGE !== 'undefined' && GARAGE.on));
 /* в кабине скорость и двери видны на пульте: панель внизу убираем, а строку рейса переносим наверх */
-{ const css = document.createElement('style'); css.textContent = 'html.buscab #hud #bus { top: 4rem; bottom: auto; } html.buscab.phone #hud #bus { top: 3.6rem; } html.buscab:not(.buscab-run) #hud #bus { display: none; } html.buscab:not(.phone) #hud #mini { top: 4rem; bottom: auto; } html.buscab:not(.phone) #hud #b-navi { top: 18.5rem; bottom: auto; } html.buscab #hud #speed, html.buscab #hud #doorSel { display: none; }'; document.head.append(css); }
+{ const css = document.createElement('style'); css.textContent = 'html.buscab #hud #bus, html.buscab #hud #help { display: none; } html.buscab:not(.phone) #hud #mini { right: auto; left: 1rem; width: 10.5rem; height: 10.5rem; } html.buscab:not(.phone) #hud #b-navi { right: auto; left: 1rem; bottom: 12rem; width: 10.5rem; } html.buscab #hud #speed, html.buscab #hud #doorSel { display: none; }'; document.head.append(css); }
 const root = document.documentElement.classList, mode = v => { root.toggle('buscab', v); root.toggle('buscab-run', v && !!JOB.run); };
 /* каждый кадр: показать пульт, подсветить включённое, подвинуть клавиши */
 function tick() {

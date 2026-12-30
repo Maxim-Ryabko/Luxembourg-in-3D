@@ -119,12 +119,20 @@ function shell(z0, z1, front, rear, face) {
   return { l: side(1), r: side(-1), f: front ? end(1) : null, b: rear ? end(-1) : null, top: z1 - rake(3.02) - .16, roof: [...Array(N + 1)].map((_, i) => { const x = (i / N * 2 - 1) * (h - .3); return [x, 3.02, front ? z1 - rake(3.02) - bow(x) : z1]; }).concat([...Array(N + 1)].map((_, i) => { const x = (1 - i / N * 2) * (h - .3); return [x, 3.02, rear ? z0 + rakeR(3.02, face) + bowR(x) : z0]; })) };
 }
 const TX = {}, once = (k, f) => TX[k] || (TX[k] = f());
-/* Дворники: рычаг с тягой и длинная вертикальная щётка, вдвоём проходят почти всё стекло. k: 0 — у стоек, 1 — у середины */
-const WIPE_N = 48;
+/* Дворники — по фотографиям городских автобусов (Citaro, Volvo 7900, Crossway, Citea): оси у нижних углов стекла, в покое щётки лежат вдоль нижнего края
+   и заходят друг за друга у середины, водительская выше. Вверх расходятся к стойкам. Сам ход на фото не виден: он сделан по дугам на стекле и по расположению осей.
+   k: 0 — лежат внизу, 1 — стоят у стоек. Водительский идёт чуть впереди, поэтому щётки не задевают друг друга. */
+const WIPE_N = 48, WIPE = { px: .96, r0: .2, r1: 1.06, h: [.1, .165], a: [1.4, 1.49] };
+/* точка щётки или рычага: s — сторона (1 — водитель), r — вдоль, h — в сторону от оси */
+const wipeAt = (s, k, r, h) => { const a = WIPE.a[s > 0 ? 1 : 0] * k, c = Math.cos(a), n = Math.sin(a); return [s * (WIPE.px - r * c + h * n), r * n + h * c]; };
 function wiperGeo(z1, face, k) {
-  const gb = face === 'ivaro' ? 1.12 : face === 'old' ? 1.2 : face === 'veldo' ? 1.14 : 1.05, hg = 2.42 - gb - .1, L = hg * .76, py = gb - .02, cy = gb + .14 + L / 2 - py, R = Math.hypot(cy, .53), th = Math.atan2(.53, cy) * (1 - 2 * k), B = new Buf(), rub = rgb('#0e1011'), arm = rgb('#24282b'), met = rgb('#4b5256');
+  const gb = face === 'ivaro' ? 1.12 : face === 'old' ? 1.2 : face === 'veldo' ? 1.14 : 1.05, B = new Buf(), rub = rgb('#0e1011'), arm = rgb('#1d2124'), met = rgb('#4b5256'), { r0, r1, h: H } = WIPE;
   const P = (x, y, o) => [x, y, z1 - Math.max(0, y - 1.05) * .115 - .16 * (x / (WB / 2)) ** 2 + o];
-  for (const s of [-1, 1]) { const x = s * (.57 + R * Math.sin(th)), y = py + R * Math.cos(th), p = s * .57; B.beam(P(x, y - L / 2, .018), P(x, y + L / 2, .018), .024, rub); B.beam(P(x, y - L * .47, .045), P(x, y + L * .47, .045), .034, arm); B.box(...P(x, y, .07), .09, .12, .045, met); B.beam(P(p, py, .06), P(x, y, .095), .042, arm); B.beam(P(p - s * .085, py - .015, .05), P(x - s * .03, y - .05, .085), .022, met); B.box(...P(p, py, .04), .1, .1, .08, met); B.box(...P(p - s * .085, py - .015, .035), .055, .055, .06, met); }
+  for (const s of [-1, 1]) {
+    const h = H[s > 0 ? 1 : 0], Q = (r, u, o) => { const [x, y] = wipeAt(s, k, r, u); return P(x, gb + y, o); }, m = (r0 + r1) / 2, N = 6;
+    for (let i = 0; i < N; i++) { const a = lerp(r0, r1, i / N), b = lerp(r0, r1, (i + 1) / N); B.beam(Q(a, h, .02), Q(b, h, .02), .022, rub); B.beam(Q(a, h, .042), Q(b, h, .042), .026, arm); }
+    B.beam(Q(-.02, 0, .06), Q(m * .5, h * .5, .078), .046, arm); B.beam(Q(m * .5, h * .5, .078), Q(m, h, .07), .03, arm); B.box(...Q(m, h, .058), .05, .05, .035, met); B.box(...P(s * WIPE.px, gb, .045), .1, .1, .08, met);
+  }
   return B.geo();
 }
 const wheelGeo = once('wheel', () => { const B = new Buf(), D = rgb('#26282a'), H = rgb('#aab1b5'); const n = 14, r = .48, w = .3; for (let k = 0; k < n; k++) { const a = k / n * 6.2832, b = (k + 1) / n * 6.2832, P = (q, s, x) => [x, Math.sin(q) * s, Math.cos(q) * s]; B.face([P(a, r, -w / 2), P(b, r, -w / 2), P(b, r, w / 2), P(a, r, w / 2)], 0, Math.sin((a + b) / 2), Math.cos((a + b) / 2), D); for (const s of [-1, 1]) { B.face([P(a, r, s * w / 2), P(b, r, s * w / 2), P(b, r * .55, s * w / 2), P(a, r * .55, s * w / 2)], s, 0, 0, D); B.face([P(a, r * .55, s * w / 2), P(b, r * .55, s * w / 2), [s * (w / 2 - .06), 0, 0]], s, 0, 0, k % 2 ? H : rgb('#949ca1')); } } return B.geo(); });
@@ -279,13 +287,14 @@ function section(t, key, z0, z1, axles, doors, sect) {
   const leaves = []; for (const d of doors) for (const e of [-1, 1]) { const o = new T3.Mesh(once('leafG', () => new T3.PlaneGeometry(.61, 2.2).rotateY(-Math.PI / 2)), once('leafM', () => lambert({ map: leafTex(), transparent: true, side: T3.DoubleSide }))); o.position.set(-WB / 2 - .004, 1.46, d + e * .31); o.userData = { z: d + e * .31, e }; G.add(o); leaves.push(o); }
   const det = new T3.Mesh(once(key + 'det', () => BD.detail(t, z0, z1, axles, doors, fr, re)), BUS.solid); det.receiveShadow = true; G.add(det);
   const mk = new T3.Mesh(once(key + 'mk', () => BD.marks(t, z0, z1, axles, doors, fr, re)), once('markM', () => new T3.MeshBasicMaterial({ vertexColors: true }))); mk.visible = false; G.add(mk);
-  add(once(key + 'top', () => {
+  /* верх кузова в двух видах: с наружными зеркалами и без них — для вида из кабины, там рабочие зеркала из cabin.js */
+  const topGeo = mir => once(key + (mir ? 'top' : 'topc'), () => {
     const B = new Buf(), h = WB / 2 - .3, m = t.col === 'multi', w = rgb('#f1f1ee'), dk = rgb('#24292d'), zt = sh.top; B.face(sh.roof, 0, 1, 0, w); { let p = z0; for (const a of [...axles].sort((a, b) => a - b).concat(1e9)) { const e = Math.min(a - .66, z1 - .3), q = (k, u, v) => v > u && B.face([[-k, .3, u], [k, .3, u], [k, .3, v], [-k, .3, v]], 0, -1, 0, dk); q(h, p, e); q(.58, e, Math.min(a + .66, z1 - .3)); p = a + .66; } }
-    BD.roofKit(B, t, z0, zt, fr, m, w, dk); if (fr) for (const s of [-1, 1]) BD.mirror(B, s, z1, t);
+    BD.roofKit(B, t, z0, zt, fr, m, w, dk); if (fr && mir) for (const s of [-1, 1]) BD.mirror(B, s, z1, t);
     return B.geo();
-  }), BUS.solid);
+  }), top = add(topGeo(true), BUS.solid);
   const wh = []; for (const a of axles) for (const s of [-1, 1]) { const p = new T3.Group(); p.position.set(s * (WB / 2 - .11), .48, a); const o = new T3.Mesh(wheelGeo, BUS.solid); p.add(o); W.add(p); wh.push({ p, o, front: fr && a === axles[0] }); }
-  return { stw, G, W, wh, leaves, inner, drv, det, mk };
+  return { stw, G, W, wh, leaves, inner, drv, det, mk, bare(c) { top.geometry = topGeo(!c); } };
 }
 BUS.make = function (type, ref, dest) {
   if (type === 'tram') { const m = TRAM.make(); m.t = m.t || { fo: 2 }; m.set('', dest.includes('Findel') ? 'Findel - Luxembourg Airport' : dest.includes('Dépôt') ? 'Luxexpo' : dest); m.near = () => 0; m.lights = m.lights || (() => 0); return m; }
@@ -309,7 +318,7 @@ BUS.make = function (type, ref, dest) {
       else if (T === 'arc') { const v = u * Math.PI; o.position.x = X - .1 * u - Math.sin(v) * .3; o.position.z = z + e * (1 - Math.cos(v)) * .305; }
       else { const q = Math.min(1, k * 4), w = Math.max(0, (k - .15) / .85); o.position.x = X - q * .07; o.position.z = z + e * w * .58; } } },
     wipe(on, dt) { if (!on && !wt) return; wt += dt / 1.7; if (wt >= 1) wt = on ? wt - 1 : 0; wip.geometry = wg(Math.round((.5 - .5 * Math.cos(wt * 6.2832)) * WIPE_N)); },
-    near(v, cab) { wip.visible = v; a.drv.visible = v && !cab; a.stw.visible = v; a.inner.visible = v; if (a.inner2) a.inner2.visible = v; /* мелкие детали и подробные колёса — только рядом с камерой */ const c = v && (root.parent !== GAME.s || GAME.cam.position.distanceToSquared(body.position) < 4900); if (c !== this.fine) { this.fine = c; a.det.visible = c; if (a.det2) a.det2.visible = c; for (const w of wh) w.o.geometry = c ? BD.wheelFine() : wheelGeo; } },  folds, wh, boards, lights, z0, joint: z0 - .35, set(r, d) { boards.forEach(m => { const k = `bd${type}${r}${d}${m.userData.small}`; m.material.map = once(k, () => BUS.board(t, r, d, m.userData.small)); m.material.needsUpdate = true; }); }, roll: 0,
+    near(v, cab) { wip.visible = v; a.drv.visible = v && !cab; if (!!cab !== this.cabbed) { this.cabbed = !!cab; a.bare(!!cab); } a.stw.visible = v; a.inner.visible = v; if (a.inner2) a.inner2.visible = v; /* мелкие детали и подробные колёса — только рядом с камерой */ const c = v && (root.parent !== GAME.s || GAME.cam.position.distanceToSquared(body.position) < 4900); if (c !== this.fine) { this.fine = c; a.det.visible = c; if (a.det2) a.det2.visible = c; for (const w of wh) w.o.geometry = c ? BD.wheelFine() : wheelGeo; } },  folds, wh, boards, lights, z0, joint: z0 - .35, set(r, d) { boards.forEach(m => { const k = `bd${type}${r}${d}${m.userData.small}`; m.material.map = once(k, () => BUS.board(t, r, d, m.userData.small)); m.material.needsUpdate = true; }); }, roll: 0,
     /* f — передняя ось, r — задняя ось [x,y,z]; q — ось прицепа */
     place(f, r, q, ds, steer = 0) { const yaw = Math.atan2(f[0] - r[0], f[2] - r[2]), L = Math.hypot(f[0] - r[0], f[2] - r[2]), pit = -Math.atan2(f[1] - r[1], L); body.position.set(f[0], f[1], f[2]); body.rotation.set(pit, yaw, 0, 'YXZ');
       const dt = GAME.dt || .016, v = ds / dt, w8 = this.py === null ? 0 : wrap(yaw - this.py) / dt; this.py = yaw; const acc = clamp((v - this.pv) / dt, -4, 3); this.pv = v; this.sr = damp(this.sr, clamp(v * w8 * .008, -.05, .05), 4, dt); this.sp = damp(this.sp, clamp(acc * -.011, -.024, .036), 4, dt); /* разгон — нос вверх, тормоз — нос вниз; качаемся вокруг середины базы */ sus.rotation.set(this.sp, 0, this.sr); sus.position.y = -Math.sin(this.sp) * t.wb / 2; if (a.tailG) a.tailG.rotation.z = this.sr;

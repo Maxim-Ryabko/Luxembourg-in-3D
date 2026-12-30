@@ -72,7 +72,7 @@ function cursor(v) { if (H.on === v) return; if (H.held) { poke(H.held, 'pointer
 const under = () => { const e = document.elementFromPoint(H.x, H.y); return e && e.closest(SEL) || e; };
 function guide(w, x, y, dt, now, b, hit) {
   const sp = Math.min(innerWidth, innerHeight) * 1.5 * dt * (H.hot && !H.held ? .5 : 1), c = v => Math.sign(v) * Math.abs(v) ** 1.4, nx = H.x + c(x) * sp, ny = H.y + c(y) * sp; H.x = clamp(nx, 8, innerWidth - 8); H.y = clamp(ny, 8, innerHeight - 8);
-  if (w !== 'map' && !H.held) grab(nx !== H.x ? -x * 500 * dt : 0, ny !== H.y ? -y * 500 * dt : 0); const e = under();
+  if (w !== 'map' && !H.held) grab(nx !== H.x ? x * 500 * dt : 0, ny !== H.y ? y * 500 * dt : 0); const e = under();
   if (H.held) { if (x || y) poke(H.held, 'pointermove', H.x, H.y, 77); if (!b[0]) { poke(H.held, 'pointerup', H.x, H.y, 77); H.held = null; } }
   else if (x || y || now > H.t) { H.t = now + 120; if (e === v3) { poke(v3, 'pointermove', H.x, H.y, 77); H.hot = v3.style.cursor === 'pointer'; } else H.hot = !!e && (e.matches(SEL) || e.id === 'map'); }
   dot.style.transform = `translate(${H.x}px,${H.y}px)`; dot.classList.toggle('hot', H.hot);
@@ -83,7 +83,7 @@ function guide(w, x, y, dt, now, b, hit) {
 /* ---- осмотреться ---- */
 function look(w, x, y, dt) {
   const O = GAME.orb, F = GAME.fly; if (w === 'fly') { F.yaw -= x * 2.4 * dt; F.pit = clamp(F.pit - y * 1.8 * dt, -1.5, 1.2); return; }
-  if (cabin()) { grab(-x * 900 * dt, -y * 620 * dt); return; } grab(0, 0);
+  if (cabin()) { grab(x * 900 * dt, y * 620 * dt); return; } grab(0, 0);
   if (x || y) { idle = 0; looked = true; O.yaw -= x * 5 * dt; if (O.yaw > Math.PI) O.yaw -= Math.PI * 2; if (O.yaw < -Math.PI) O.yaw += Math.PI * 2; O.pit = clamp(O.pit + y * 2.2 * dt, GAME.view ? -.6 : -.02, 1.35); return; }
   if (looked && w === 'drive' && (idle += dt) > .6 && Math.abs(GAME.player.v) > 1) { const q = Math.exp(-3 * dt); O.yaw *= q; O.pit = .28 + (O.pit - .28) * q; if (Math.abs(O.yaw) < .004) { O.yaw = 0; looked = false; } }
 }
