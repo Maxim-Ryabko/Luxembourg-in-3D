@@ -261,11 +261,11 @@ function makeSpots() {
 }
 /* свободные места у остановки: на тротуаре, не в павильоне и не на дороге */
 function places(s) {
-  if (s.free) return s.free; const c = Math.cos(s.a), n = Math.sin(s.a), L = [], len = s.tram ? 13 : 6; s.free = L;
+  if (s.free) return s.free; const c = Math.cos(s.a), n = Math.sin(s.a), L = [], len = s.tram ? 13 : 9.5; s.free = L;
   // платформа трамвая из hubs.js: лента вдоль пути, место и высоту даёт она сама
   if (s.deck && s.deck.pt) { for (let k = 0; k < 70 && L.length < 16; k++) { const t = rnd(1, -40), q = s.deck.runs.find(e => t > e[0] + .5 && t < e[1] - .5); if (!q) continue; const p = s.deck.pt(t, rnd(1.64 + q[2] - .35, 2.2)); if (check(p[0], p[2], p[1] - .41, -1, .3) || L.some(e => Math.hypot(e.x - p[0], e.z - p[2]) < .8)) continue; L.push({ x: p[0], z: p[2], y: p[1], a: p[3] + s.sd * Math.PI / 2 + rnd(.5, -.5), s, on: null }); } return L; }
   if (s.sd) { for (let k = 0; k < 70 && L.length < 16; k++) { const o = rnd(3.35, 2.15), t = rnd(1, -40), T = -42 + Math.floor((t + 42) / 3) * 3 + 1.5, at = (t, o) => [s.x + n * t - c * s.sd * o, s.z + c * t + n * s.sd * o], [x, z] = at(t, o), [X, Z] = at(T, 2.95); if (MAP.roadsAt(X, Z, 0).some(q => MAP.wayCls[q.w] < 6)) continue; const y = MAP.surface(X, Z, s.y).y; if (Math.abs(y - s.y) > 1.5 || check(x, z, y, -1, .3) || L.some(q => Math.hypot(q.x - x, q.z - z) < .8)) continue; L.push({ x, z, y: y + .41, a: s.a + s.sd * Math.PI / 2 + rnd(.5, -.5), s, on: null }); } return L; }
-  for (let k = 0; k < 60 && L.length < (s.tram ? 14 : 7); k++) { const r = s.tram ? rnd(1.7, .35) : rnd(1.6, .35), f = s.tram ? rnd(len, -len) : rnd(2.2, -len), x = s.x - c * r + n * f, z = s.z + n * r + c * f, y = MAP.surface(x, z, s.y).y; if (Math.abs(y - s.y) > 1.5 || check(x, z, y, -1, .3) || L.some(q => Math.hypot(q.x - x, q.z - z) < .75)) continue; if (!s.tram && Math.abs(r - .3) < .35 && Math.abs(f) < .5) continue; L.push({ x, z, y: y + lift(x, z, y), a: s.a + Math.PI / 2 + rnd(.5, -.5), s, on: null }); }
+  for (let k = 0; k < (s.tram ? 60 : 110) && L.length < (s.tram ? 14 : 13); k++) { const r = s.tram ? rnd(1.7, .35) : rnd(2.3, .35), f = s.tram ? rnd(len, -len) : rnd(2.2, -len), x = s.x - c * r + n * f, z = s.z + n * r + c * f, y = MAP.surface(x, z, s.y).y; if (Math.abs(y - s.y) > 1.5 || check(x, z, y, -1, .3) || L.some(q => Math.hypot(q.x - x, q.z - z) < .75)) continue; if (!s.tram && Math.abs(r - .3) < .35 && Math.abs(f) < .5) continue; L.push({ x, z, y: y + lift(x, z, y), a: s.a + Math.PI / 2 + rnd(.5, -.5), s, on: null }); }
   return L;
 }
 
@@ -294,8 +294,15 @@ function survey() {
   near = []; sum = 0; let all = 0; for (const p of pieces) { const d = Math.hypot(p.cx - px, p.cz - pz); if (d - p.r > R) continue; const part = Math.min(1, R / Math.max(p.r, 1)); const l = p.len * p.f * part; all += l; sum += l * clamp(2.2 - 2.4 * Math.max(0, d - p.r * .6) / R, .25, 2.2); near.push(p, sum); }
   const night = CITY.uni.uNight.value > .5 ? .3 : 1; want = Math.round(Math.min(MAX * dens, all * dens * .2) * night * (.35 + .65 * Math.min(1, busy(px, pz) * 1.3)));
 }
+/* сколько людей ждёт на остановке: у автобуса больше в центре, меньше на окраине, и у каждой остановки по-своему */
+const crowdAt = s => { const L = places(s), night = CITY.uni.uNight.value > .5 ? .4 : 1; if (s.tram) return Math.ceil(L.length * Math.min(1, clamp(s.f + .2, .3, 1) * dens * 1.5) * night); return Math.min(L.length, Math.round(13 * clamp(s.f + .42, .5, 1) * (s.own || (s.own = rnd(1.15, .65))) * Math.min(1, dens * 1.5) * night)); };
+/* человек на свободном месте остановки, пока игрок её не видит */
+function stand(s) { const L = places(s); let n = 0; for (const q of L) if (q.on) n++; if (n >= crowdAt(s)) return false; const t = pick(L.filter(q => !q.on)), d = t && Math.hypot(t.x - px, t.z - pz); if (!t || d >= R || seen(t.x, t.y, t.z, d)) return false; const q = born(t.x, t.y, t.z, t.a); if (!q) return false; q.spot = t; t.on = q; dress(q, false); return true; }
+let sn = 0, waits = 0;
+/* раз в полсекунды: автобусные остановки рядом заполняем в первую очередь; новых мест считаем не больше двух за раз */
+function stops() { const C = PEOPLE.close || []; let fresh = 0; waits = 0; for (let i = 0; i < C.length; i++) { const s = C[(i + sn) % C.length]; if (s.tram) continue; if (!s.free && ++fresh > (fill ? 12 : 2)) continue; waits += crowdAt(s); if (PEOPLE.list.length < MAX - 40) for (let k = fill ? 13 : 2; k-- && stand(s);); } sn++; waits = Math.min(waits, 110); }
 function spawn() {
-  if (spots && Math.random() < .4) { const s = pick(PEOPLE.close || (PEOPLE.close = [])); if (s) { const night = CITY.uni.uNight.value > .5, L = places(s), max = Math.ceil(L.length * Math.min(1, clamp(s.f + .2, .3, 1) * dens * 1.5) * (night ? .4 : 1)); if (L.filter(q => q.on).length < max) { const t = pick(L.filter(q => !q.on)), d = t && Math.hypot(t.x - px, t.z - pz); if (t && d < R && !seen(t.x, t.y, t.z, d)) { const q = born(t.x, t.y, t.z, t.a); if (q) { q.spot = t; t.on = q; dress(q, false); return true; } } } } }
+  if (spots && Math.random() < .4) { const s = pick(PEOPLE.close || (PEOPLE.close = [])); if (s) { if (stand(s)) return true; } }
   if (!near.length) return false;
   if (hi < 60 && Math.random() < .55) {   // рядом с игроком, а в пути — дальше по улице, куда смотрит камера
     let x, z; if (fill && Math.random() < .5) { const a = Math.atan2(sx, sz) + rnd(.55, -.55), d = rnd(110, 8); x = lastX + Math.sin(a) * d; z = lastZ + Math.cos(a) * d; } else if (fill) { const a = rnd(TAU), d = Math.sqrt(Math.random()) * 120; x = lastX + sx * .6 + Math.sin(a) * d; z = lastZ + sz * .6 + Math.cos(a) * d; } else { const a = Math.atan2(sx, sz) + rnd(.45, -.45), d = rnd(R - 5, R - 60); x = px + Math.sin(a) * d; z = pz + Math.cos(a) * d; }
@@ -371,7 +378,7 @@ PEOPLE.update = function (dt, x, z, high) {
   const lim = fill ? 6 : .6; while ((job || queue.length) && performance.now() - t0 < lim) { if (!job) { job = build(queue.shift()); queue.shift(); } if (job.next().done) job = null; }
   // зебры связываем с тротуарами, когда улицы вокруг готовы
   if (!queue.length && !job && znear.length) for (let k = 0; k < (fill ? 60 : 4) && performance.now() - t0 < lim + .3; k++) { const Z = znear[zi++ % znear.length]; if (Z.q < 0 || Z.q !== pieces.length && !Z.ok) join(Z); }
-  tick -= dt; if (tick <= 0) { tick = .5; survey(); for (const q of PEOPLE.list) if (!q.dead && !q.lead && (q.gone && !seen(q.x, q.y, q.z, Math.hypot(q.x - px, q.z - pz)) || Math.hypot(q.x - px, q.z - pz) > R + 45)) kill(q); let over = PEOPLE.list.length - want - 8; if (over > 0) for (const q of PEOPLE.list) { if (over <= 0) break; if (q.dead || q.lead || q.cr || q.act || seen(q.x, q.y, q.z, Math.hypot(q.x - px, q.z - pz))) continue; over -= q.mate ? 2 : 1; kill(q); } sweep(); }
+  tick -= dt; if (tick <= 0) { tick = .5; survey(); stops(); want = Math.min(MAX - 30, want + waits); for (const q of PEOPLE.list) if (!q.dead && !q.lead && (q.gone && !seen(q.x, q.y, q.z, Math.hypot(q.x - px, q.z - pz)) || Math.hypot(q.x - px, q.z - pz) > R + 45)) kill(q); let over = PEOPLE.list.length - want - 8; if (over > 0) for (const q of PEOPLE.list) { if (over <= 0) break; if (q.dead || q.lead || q.cr || q.act || seen(q.x, q.y, q.z, Math.hypot(q.x - px, q.z - pz))) continue; over -= q.mate ? 2 : 1; kill(q); } sweep(); }
   if (PEOPLE.list.length < want) for (let k = 0, n = fill ? 400 : 14; k < n && PEOPLE.list.length < want && performance.now() - t0 < lim + .4; k++) spawn();
   if (fill) { calm += dt; if (calm > 2.5 || !queue.length && !job && PEOPLE.list.length >= want * .97 && calm > .6) fill = false; }
   step(Math.min(dt, .1)); PEOPLE.ms = performance.now() - t0;
