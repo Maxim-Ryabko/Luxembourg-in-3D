@@ -14,7 +14,7 @@ This is a beta version: some streets, crossings and traffic still have mistakes.
 
 ## Rights
 
-© 2026 Maxim-Ryabko. All rights reserved. This is not an open-source licence:
+© 2026 Maxim Ryabko. All rights reserved. This is not an open-source licence:
 please ask before copying, changing or republishing the game.
 
 This is an unofficial fan project. It is not made, approved or endorsed by any transport operator, city or vehicle maker.
