@@ -7,6 +7,7 @@ JOB.BUSES = { mercE: 0, norvoH: 1800, norvoE: 2400, ivaro: 2800, mercHG: 4500, m
 JOB.PAY = { stop: 40, late: 20, end: 150, train: 500, tram: 30, miss: 20, hit: 30, red: 50 };
 JOB.S = { eur: 0, bus: ['mercE'], line: ['22'], school: false, trips: 0 }; try { Object.assign(JOB.S, JSON.parse(localStorage.getItem('lux3d-job') || '{}')); } catch (e) { }
 JOB.save = () => { try { localStorage.setItem('lux3d-job', JSON.stringify(JOB.S)); } catch (e) { } };
+JOB.live = () => typeof BOARDING !== 'undefined' && PEOPLE.dens() > 0 && BOARDING.sessions.get(GAME.player) || null;
 JOB.eur = n => { const s = String(Math.abs(Math.round(n))).replace(/\B(?=(\d{3})+$)/g, LANG === 'ru' ? ' ' : LANG === 'lb' ? '.' : ','); return (n < 0 ? '−' : '') + (LANG === 'en' ? '€' + s : s + ' €'); };
 JOB.has = k => JOB.S.bus.includes(k); JOB.dirs = ref => MAP.routes.filter(r => r.ref === ref && !r.depot);
 /* какой автобус нужен линии: гармошка, региональный или обычный 12-метровый */
@@ -36,8 +37,11 @@ JOB.update = function (dt) {
   R.red = Infinity; for (const i of r.sig || []) { if (Math.abs(i * ds - R.s) > 90) continue; const P = r.sigP[i]; let a = Math.atan2(r.x[i] - r.x[Math.max(i - 1, 0)], r.z[i] - r.z[Math.max(i - 1, 0)]); if (R.side > 6 || !TRAFFIC.faces(P, a)) continue; a = TRAFFIC.angle(P, a); const q = i * ds - R.s - t0.fo - TRAFFIC.back(P, a); if (q < -6 || q > 80) continue; const g = TRAFFIC.green(P[0], P[1], a); if (q > 0) { if (g === 0) R.red = Math.min(R.red, q); if (q < 3) R.sig[i] = g; } else if (R.sig[i] === 0 && p.v > 1) { R.sig[i] = 9; JOB.fine('red'); } }
   // остановка
   const st = JOB.stopAt(r, R.next), d = R.dist = st - R.s, here = R.here = Math.abs(d) < 5 && R.side < 3.2 && Math.abs(p.v) < .3, open = p.m.doorTo > .5;
-  if (here && open) { if (!R.dwell) { R.out = R.next === R.last ? R.pax : Math.min(R.pax, Math.random() * 5 | 0); R.in = R.next === R.last ? 0 : 1 + (Math.random() * 7 | 0); GAME.toast(t('j_pax').replace('%1', R.in).replace('%2', R.out), true); R.late = R.T - R.A[R.next]; } R.dwell += dt; if (!R.ready && R.dwell > 3 + (R.in + R.out) * .45) { R.ready = true; R.pax += R.in - R.out; GAME.toast(t('j_shut'), true); } }
-  else if (R.dwell && !open) { if (R.ready) { const ok = R.late < 90; R.served++; if (ok) R.onTime++; if (!R.school || R.next !== R.last) JOB.add(ok ? JOB.PAY.stop : JOB.PAY.late, t(ok ? 'onTime' : 'j_lateStop')); JOB.go(); } else GAME.toast(t('j_wait')); R.dwell = 0; R.ready = false; }
+  if (here && open) { if (!R.dwell) { R.out = R.next === R.last ? R.pax : Math.min(R.pax, Math.random() * 5 | 0); R.in = R.next === R.last ? 0 : 1 + (Math.random() * 7 | 0); R.said = false; R.late = R.T - R.A[R.next]; } R.dwell += dt;
+    /* числа берём у настоящих людей на остановке (boarding.js); без людей в настройках остаются придуманные */
+    const s = JOB.live(); if (!R.said && (s || R.dwell > 1)) { R.said = true; if (s) { R.in = s.tin; R.out = s.tout; } GAME.toast(t('j_pax').replace('%1', R.in).replace('%2', R.out), true); }
+    if (!R.ready && R.said && (s ? R.dwell > 3 && (!BOARDING.busy(s) || R.dwell > 30) : R.dwell > 3 + (R.in + R.out) * .45)) { R.ready = true; if (s) { R.in = s.nin; R.out = s.nout; } R.pax = Math.max(0, R.pax + R.in - R.out); GAME.toast(t('j_shut'), true); } }
+  else if (R.dwell && !open) { if (R.ready) { const ok = R.late < 90; R.served++; if (ok) R.onTime++; if (!R.school || R.next !== R.last) JOB.add(ok ? JOB.PAY.stop : JOB.PAY.late, t(ok ? 'onTime' : 'j_lateStop')); JOB.go(); } else { const s = JOB.live(); if (s) R.pax = Math.max(0, R.pax + BOARDING.aboard(s) - s.nout); GAME.toast(t('j_wait')); } R.dwell = 0; R.ready = false; }
   if (JOB.run && !R.over && d < -28 && !R.dwell && R.side < 25) { R.missed++; const n = r.stops[R.next][1]; if (R.school) GAME.toast(t('missed') + n); else { R.cool = 0; JOB.add(-JOB.PAY.miss, t('missed') + n); } JOB.go(); }
   if (JOB.run === R && !R.over) { JOB.draw(R, here); if ((R.ct = (R.ct || 0) - dt) < 0) { R.ct = .25; JOB.coach(R, open); } }
 };
