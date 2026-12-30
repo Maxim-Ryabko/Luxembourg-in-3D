@@ -20,7 +20,9 @@ const tap = c => { send('keydown', c); send('keyup', c); }, hold = (c, v) => { i
 const drop = () => { for (const c in down) hold(c, false); if (GAME.pad) GAME.pad = { steer: 0, gas: 0, brk: 0 }; grab(0, 0); };
 
 /* ---- где мы ---- */
-function scope() { for (const id of ['lang-first', 'pause', 'navi-pick', 'garage', 'shift', 'mission', 'menu']) { const e = $(id); if (vis(e) && (id !== 'shift' && id !== 'mission' || e.querySelector('button'))) return e; } return null; }
+/* предложенный вызов — не меню: руль и педали работают, отвечают крестовиной ← и → */
+const ask = () => typeof CALLS !== 'undefined' && !!CALLS.ask;
+function scope() { for (const id of ['lang-first', 'pause', 'navi-pick', 'garage', 'shift', 'mission', 'menu']) { const e = $(id); if (vis(e) && (id !== 'shift' && id !== 'mission' || e.querySelector('button')) && !(id === 'mission' && ask())) return e; } return null; }
 function where() { if (vis($('load'))) return 'none'; if (vis($('bigmap'))) return 'map'; if (scope() || pick) return 'menu'; return GAME.mode === 'fly' ? 'fly' : GAME.player ? 'drive' : GAME.tc && GAME.ride && GAME.ride.me ? 'tram' : GAME.mode === 'ride' ? 'ride' : 'menu'; }
 const cabin = () => GAME.view === 1 && window.TRAM && TRAM.cab && TRAM.cab.active, em = () => GAME.player && GAME.player.m.em && !GAME.player.m.car;
 const bus = () => typeof BUSCAB !== 'undefined' && BUSCAB.on(), seat = w => w === 'tram' ? !!cabin() : w === 'drive' && bus(); /* кабина, где есть что нажимать */
@@ -105,7 +107,7 @@ function tick(now) {
     if (w === 'drive') { GAME.pad = { steer: Math.sign(lx) * Math.abs(lx) ** 1.15, gas: tr(7), brk: tr(6) }; hold('Space', b[2]); const q = GAME.player.bump || 0; if (q > bump + .3) rumble(.8, 260); bump = q; }
     else if (w === 'tram') { hold('KeyW', b[7]); hold('KeyS', b[6]); hold('Space', b[10] && b[11]); hold('KeyB', b[1] && !c0); hold('KeyX', b[2]); }
     else if (w === 'fly') { for (const [c, v] of [['KeyW', ly < -.3], ['KeyS', ly > .3], ['KeyA', lx < -.3], ['KeyD', lx > .3], ['KeyE', b[7]], ['KeyQ', b[6]], ['ShiftLeft', b[0] || b[10]]]) hold(c, v); }
-    const M = MAPS[w]; for (const i in M) if (hit(+i) && !(c0 && +i < 2 && !(free && +i === 0)) && !(w === 'tram' && +i === 11 && b[10])) { const c = typeof M[i] === 'function' ? M[i]() : M[i]; if (c) tap(c); if (where() !== w) break; } label(w);
+    const q0 = w === 'drive' && ask(); if (q0 && (hit(14) || hit(15))) CALLS.answer(hit(14)); const M = MAPS[w]; for (const i in M) if (hit(+i) && !(q0 && +i > 13) && !(c0 && +i < 2 && !(free && +i === 0)) && !(w === 'tram' && +i === 11 && b[10])) { const c = typeof M[i] === 'function' ? M[i]() : M[i]; if (c) tap(c); if (where() !== w) break; } label(w);
   }
   prev = b;
 }

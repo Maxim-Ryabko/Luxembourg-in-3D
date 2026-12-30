@@ -10,7 +10,7 @@ JOB.save = () => { try { localStorage.setItem('lux3d-job', JSON.stringify(JOB.S)
 JOB.eur = n => { const s = String(Math.abs(Math.round(n))).replace(/\B(?=(\d{3})+$)/g, LANG === 'ru' ? ' ' : LANG === 'lb' ? '.' : ','); return (n < 0 ? '−' : '') + (LANG === 'en' ? '€' + s : s + ' €'); };
 JOB.has = k => JOB.S.bus.includes(k); JOB.dirs = ref => MAP.routes.filter(r => r.ref === ref && !r.depot);
 /* какой автобус нужен линии: гармошка, региональный или обычный 12-метровый */
-JOB.kind = k => BUS.types[k].tail ? 'artic' : /^ivaro/.test(k) ? 'regio' : 'solo'; JOB.need = ref => ['18', '16', '6'].includes(ref) ? 'artic' : ref === '811' ? 'regio' : 'solo';
+JOB.kind = k => BUS.types[k].tail ? 'artic' : BUS.types[k].col === 'region' ? 'regio' : 'solo'; JOB.need = ref => ['18', '16', '6'].includes(ref) ? 'artic' : ref.length === 3 ? 'regio' : 'solo';
 JOB.add = (n, why) => { JOB.S.eur = Math.max(0, JOB.S.eur + n); JOB.save(); const R = JOB.run; if (R) { if (n > 0) R.got += n; else R.lost -= n; } GAME.toast((n > 0 ? '+' : '') + JOB.eur(n) + (why ? ' · ' + why : ''), n > 0); JOB.cash(); };
 JOB.cash = () => { const e = document.getElementById('cash'); if (e) e.textContent = JOB.eur(JOB.S.eur); };
 JOB.fine = k => { const R = JOB.run; if (!R || R.over || R.cool > 0) return; R.cool = 6; if (R.school) return GAME.toast(t('j_' + k)); JOB.add(-JOB.PAY[k], t('j_' + k)); };

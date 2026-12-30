@@ -32,13 +32,23 @@ const CALLS = window.CALLS = { wait: 25, no: 0, last: '', TR: [], len: 0 };
   const places = () => { if (C.PL) return C.PL; const M = new Map(); for (const r of MAP.routes) for (const [i, n] of r.stops) { const s = n.split(', ').pop().split(' / ')[0]; if (!M.has(s)) M.set(s, { n: s, x: r.x[i], z: r.z[i] }); } return C.PL = [...M.values()]; };
   C.where = (p, lo, hi) => {
     const A = places().map(q => ({ ...q, d: Math.hypot(q.x - p.x, q.z - p.z) })).filter(q => q.n !== C.last && q.d > lo && MAP.inside(q.x, q.z)).sort((a, b) => a.d - b.d); let L = A.filter(q => q.d < hi); if (!L.length) L = A.slice(0, 3); L.sort(() => Math.random() - .5);
-    let best = null; for (const q of L.slice(0, 9)) { NAVI.set(q.x, q.z, q.n); const l = NAVI.path ? NAVI.path.len : 1e9; if (l < hi * 1.6 + 100) { best = q; break; } if (!best || l < best.l) best = { ...q, l }; } NAVI.clear(); return best;   /* по дорогам тоже должно быть недалеко */
+    let best = null; for (const q of L.slice(0, 9)) { const w = NAVI.route(p.x, p.z, p.a, p.y, q.x, q.z), l = w ? w.len : 1e9; if (l < hi * 1.6 + 100) { best = q; break; } if (!best || l < best.l) best = { ...q, l }; } return best;   /* по дорогам тоже должно быть недалеко */
   };
-  C.start = d => {
-    const p = GAME.player, q = d.now ? { x: p.x, z: p.z, n: '' } : C.where(p, d.near ? 90 : 250, d.near ? 330 : 850); if (!q) return false; C.last = q.n; const H = EM.HOSP.slice().sort((a, b) => Math.hypot(a[1] - q.x, a[2] - q.z) - Math.hypot(b[1] - q.x, b[2] - q.z))[0], text = {}; for (const l in d.text) text[l] = d.text[l].replace(P, q.n);
+  /* вызов целиком: место и шаги */
+  C.make = d => {
+    const p = GAME.player, q = d.now ? { x: p.x, z: p.z, n: '' } : C.where(p, d.near ? 90 : 250, d.near ? 330 : 850); if (!q) return null; C.last = q.n; const H = EM.HOSP.slice().sort((a, b) => Math.hypot(a[1] - q.x, a[2] - q.z) - Math.hypot(b[1] - q.x, b[2] - q.z))[0], text = {}; for (const l in d.text) text[l] = d.text[l].replace(P, q.n);
     const steps = d.to.map(([a, n]) => a === 'hosp' ? ['hosp', [H[1], H[2]], H[0]] : a === 'guard' ? [a, [q.x, q.z], n] : a === 'chase' ? [a, [q.x, q.z], [one(['birdie', 'auron3', 'lynx', 'cela', 'e3']), 13, 18]] : [a, [q.x, q.z], q.n, n]);
-    if (!MISSION.live({ name: d.name, text, pay: d.pay, steps, slips: 3, pace: 5, mate: d.mate, from: d.from || 0 })) return false; GAME.snd('event', 'call'); GAME.toast(d.name[LANG] || d.name.en, true); return true;
+    return { d, x: q.x, z: q.z, n: q.n, name: d.name, text, pay: d.pay, steps, slips: 3, pace: 5, mate: d.mate, from: d.from || 0 };
   };
+  C.start = d => { const m = C.make(d); return !!m && MISSION.live(m); };
+  /* диспетчер спрашивает, возьмёт ли игрок вызов: до ответа его собственный маршрут остаётся, путь к вызову показан вторым цветом */
+  const W = { yes: Q('Accept', 'Unhuelen', 'Принять'), no: Q('Decline', 'Refuséieren', 'Отказаться'), gone: Q('Another car took the call', 'En aneren Auto huet den Asaz iwwerholl', 'Вызов взяла другая машина'), s: Q('s', 'Sek.', 'с'), here: Q('right here', 'direkt hei', 'совсем рядом') }, X = o => o[LANG] || o.en, el = (n, c, s) => { const e = document.createElement(n); if (c) e.className = c; if (s) e.textContent = s; return e; };
+  C.offer = d => {
+    const m = C.make(d), b = $('mission'); if (!m || !b) return false; const r = d.now ? null : NAVI.hint(m.x, m.z), phone = document.documentElement.classList.contains('phone'), row = el('div', 'ask'), i = el('i'); C.ask = { m, d, t: 45, i, len: r ? r.len : 0, tt: 0 };
+    for (const [c, k] of [['yes', 'Enter'], ['nay', '⌫']]) { const e = el('button', c, X(c === 'yes' ? W.yes : W.no)); { const h = el('kbd', '', k); h.dataset.k = k; h.dataset.p = c === 'yes' ? '←' : '→'; h.hidden = phone; e.append(h); } row.append(e); } b.replaceChildren(el('b', '', X(d.name)), el('span', '', X(m.text)), i, row); b.hidden = false; GAME.snd('event', 'call'); count(0); return true;
+  };
+  const count = dt => { const a = C.ask; a.t -= dt; if ((a.tt -= dt) > 0) return; a.tt = .25; const l = a.len, pd = typeof PAD !== 'undefined' && PAD.on, ph = document.documentElement.classList.contains('phone'); for (const h of $('mission').querySelectorAll('kbd')) { h.textContent = pd ? h.dataset.p : h.dataset.k; h.hidden = ph && !pd; } a.i.textContent = [l ? l >= 950 ? (l / 1000).toFixed(1).replace('.', LANG === 'en' ? '.' : ',') + (LANG === 'ru' ? ' км' : ' km') : Math.round(l / 10) * 10 + (LANG === 'ru' ? ' м' : ' m') : X(W.here), '+' + JOB.eur(a.m.pay), Math.max(0, Math.ceil(a.t)) + ' ' + X(W.s)].join(' · '); };
+  C.answer = ok => { const a = C.ask; if (!a) return; C.ask = null; NAVI.hint(); const b = $('mission'); b.hidden = true; if (!ok) return C.pause(false); if (!MISSION.live(a.d.now ? C.make(a.d) || a.m : a.m)) { C.wait = 8; return; } GAME.toast(X(a.d.name), true); };
   C.pause = ok => { C.no = ok ? 0 : C.no + 1; C.wait = ok ? 30 + Math.random() * 40 : C.no > 1 ? 180 : 60; };
   /* ---------- напарник ---------- */
   C.call = k => { if (C.mate && C.mate.k === k) { C.mate.bye = false; return; } C.drop(); C.want = k; };
@@ -69,11 +79,15 @@ const CALLS = window.CALLS = { wait: 25, no: 0, last: '', TR: [], len: 0 };
   /* напарник твёрдый, но встречного игрока на узкой улице не запирает */
   C.solid = () => { const q = C.mate, p = GAME.player; if (!q || p && Math.hypot(p.x - q.x, p.z - q.z) < 16 && Math.cos(p.a - q.a) < -.2) return; const t = q.m.t, m = t.L / 2 - (t.L - t.fo - t.wb); TRAFFIC.addBox(q.x + Math.sin(q.a) * m, q.z + Math.cos(q.a) * m, q.a, t.L / 2, t.W / 2, q); };
   C.init = () => {
+    const css = el('style'); css.textContent = '#mission .ask { display: flex; gap: .4rem; } #mission .ask button { flex: 1; } #mission .ask .yes { background: #c8ff1f; color: #14261d; box-shadow: inset 0 0 0 2px #14261d; } #mission .ask .yes:hover { background: #b4ea10; } #mission .ask kbd { margin-left: .4rem; font: 700 .75rem var(--body); opacity: .7; }'; document.head.append(css);
+    for (const n of ['pointerdown', 'click']) $('mission').addEventListener(n, e => { const q = C.ask && e.target.closest('.ask button'); if (!q) return; e.preventDefault(); C.answer(q.classList.contains('yes')); });
+    addEventListener('keydown', e => { if (!C.ask || e.repeat || GAME.paused || /INPUT|SELECT/.test(document.activeElement ? document.activeElement.tagName : '') || !$('bigmap').hidden || e.code !== 'Enter' && e.code !== 'Backspace') return; e.preventDefault(); e.stopImmediatePropagation(); C.answer(e.code === 'Enter'); }, true);
     const u = EM.update, s = TRAFFIC.solid; EM.update = function (dt, ...a) { u.call(EM, dt, ...a); if (GAME.mode !== 'menu') { C.update(dt); C.radio(dt); } }; TRAFFIC.solid = function (...a) { s.apply(TRAFFIC, a); C.solid(); };
   };
   /* диспетчер: время идёт, только пока игрок едет и ничем не занят */
   C.radio = dt => {
-    const p = GAME.player, R = MISSION.run; if (!p || !p.m.em || p.m.car) { C.wait = 20 + Math.random() * 15; C.no = 0; return; } if (R) { if (R.over && (R.ov = (R.ov || 0) + dt) > (R.live ? 6 : 25) && (R.live || Math.abs(p.v) > 3)) { MISSION.quit(); if (!R.live) C.pause(true); } return; }
-    if (Math.abs(p.v) > 1) C.wait -= dt; if (C.wait > 0) return; const k = kind(p.m), A = DECK.filter(d => d.for === k && d !== C.was && !(d.now && p.m.t.civ)); if (!A.length) { C.wait = 1e9; return; } const d = one(A); C.was = d; if (!C.start(d)) C.wait = 8;
+    const p = GAME.player, R = MISSION.run; if (C.ask && (!p || R || kind(p.m) !== C.ask.d.for)) { C.ask = null; NAVI.hint(); if (!R) $('mission').hidden = true; } if (!p || !p.m.em || p.m.car) { C.wait = 20 + Math.random() * 15; C.no = 0; return; } if (R) { if (R.over && (R.ov = (R.ov || 0) + dt) > (R.live ? 6 : 25) && (R.live || Math.abs(p.v) > 3)) { MISSION.quit(); if (!R.live) C.pause(true); } return; }
+    if (C.ask) { count(dt); if (C.ask.t <= 0) { C.answer(false); GAME.toast(X(W.gone), true); } return; }
+    if (Math.abs(p.v) > 1) C.wait -= dt; if (C.wait > 0) return; const k = kind(p.m), A = DECK.filter(d => d.for === k && d !== C.was && !(d.now && p.m.t.civ)); if (!A.length) { C.wait = 1e9; return; } const d = one(A); C.was = d; if (!C.offer(d)) C.wait = 8;
   };
 }

@@ -12,6 +12,8 @@ BUS.types = {
   veldo: { door: ['in', 'in', 'in'], name: 'Veldo Citta 12', note: 'дизель, 12 м', brand: 'veldo', L: 12.0, fo: 2.7, wb: 5.9, roof: 'veldo', led: '#ffae2b', col: 'multi', face: 'veldo', parkOnly: true },
   ivaroY: { door: ['arc', 'arc'], name: 'Ivaro Crossline Y', note: 'региональный, 12 м', brand: 'ivaro', L: 12.1, fo: 2.7, wb: 6.2, roof: 'flat', led: '#ffae2b', col: 'region', paint: '#f0bd1c', face: 'ivaro' }
 };
+/* нижний край лобового стекла */
+const GB = { ivaro: 1.12, old: 1.2, veldo: 1.14, sitera: 1.15 };
 const STR = [['#f07d1a', 1.2], ['#f6b21b', .9], ['#ffffff', .35], ['#2f9e46', .3], ['#ffffff', .5], ['#e3458f', .6], ['#8fd0ee', .25], ['#ffffff', .35], ['#2456a8', .8], ['#ffffff', .25], ['#d92231', .55], ['#f6d21b', .3], ['#ffffff', .6], ['#7ab92e', .45], ['#ffffff', .2], ['#6b3f94', .35], ['#ffffff', .55], ['#e3458f', .3], ['#f07d1a', .45], ['#ffffff', .4], ['#2f7fc8', .7], ['#ffffff', .3], ['#c9202f', .7]];
 function stripes(g, x0, x1, y, h, seed = 0, k = 1) { let x = x0, i = seed; while (x < x1) { const [c, w] = STR[i++ % STR.length], W = Math.min(w * PX * k, x1 - x); g.fillStyle = c; g.fillRect(x, y, W + 1, h); x += W; } }
 const svg = (g, x, y, r, c, L) => { g.save(); g.translate(x, y); g.scale(r / 118, r / 118); g.translate(-128, -128); g.fillStyle = g.strokeStyle = c; g.lineJoin = g.lineCap = 'round'; for (const [d, w] of L) { const p = new Path2D(d); w ? (g.lineWidth = w, g.stroke(p)) : g.fill(p); } g.restore(); };
@@ -36,8 +38,8 @@ function sideTex(t, z0, z1, axles, doors, right, sect) {
     g.fillStyle = body; g.fillRect(0, 0, W, H);
     if (!white) { stripes(g, 0, W, Y(1.18), Y(.3) - Y(1.18), right ? 3 : 9); stripes(g, 0, W, 0, Y(2.72), right ? 6 : 1, .9); if (!sect) { g.fillStyle = '#f07d1a'; const a = X(z1 - (right ? .55 : 0)), e = X(z1); g.fillStyle = right ? '#f07d1a' : '#2f7fc8'; g.fillRect(right ? W - .55 * PX : 0, 0, .55 * PX, H); } if (sect !== 'front') { g.fillStyle = '#c4d62e'; g.fillRect(right ? 0 : W - .7 * PX, 0, .7 * PX, H); } }
     else if (t.col === 'white') { g.fillStyle = '#23272b'; g.fillRect(0, 0, W, Y(2.7)); g.fillStyle = '#f2b51d'; g.fillRect(X(right ? z0 + 1 : z0 + 3.2), Y(1.05), 2.2 * PX, 10 * KX); g.fillStyle = '#2b2f33'; g.font = `700 ${.3 * PX}px Arial`; g.textAlign = 'center'; g.fillText('100% electric', W * .5, Y(.62)); }
-    else { g.fillStyle = '#c9252c'; g.fillRect(0, Y(.98), W, 5 * KX); g.fillStyle = '#3aa0c9'; g.fillRect(0, Y(.88), W, 5 * KX); }
-    g.fillStyle = '#d9dcdd'; g.fillRect(0, Y(.36), W, H);
+    else RGTR.side(g, t, X, Y, W, H, z0, z1, right);
+    g.fillStyle = t.col === 'region' ? '#3c434a' : '#d9dcdd'; g.fillRect(0, Y(.36), W, H);
     g.fillStyle = '#1b2126'; g.fillRect(0, Y(2.66), W, Y(1.16) - Y(2.66));   // остекление
     for (let z = z0 + .12, k = 0; z < z1 - .3; z += 1.42, k++) { const a = X(z + (right ? .05 : 1.37)), q = g.createLinearGradient(0, Y(2.6), 0, Y(1.2)); q.addColorStop(0, 'rgba(88,112,126,.72)'); q.addColorStop(.5, 'rgba(48,66,76,.6)'); q.addColorStop(1, 'rgba(26,36,42,.66)'); hole(g, () => { g.beginPath(); g.roundRect(a, Y(2.58), 1.32 * PX, 1.34 * PX, 9); }); rrect(g, a, Y(2.58), 1.32 * PX, 1.34 * PX, 9, q); g.fillStyle = 'rgba(255,255,255,.07)'; g.beginPath(); g.moveTo(a + .3 * PX, Y(2.58)); g.lineTo(a + .62 * PX, Y(2.58)); g.lineTo(a + .3 * PX, Y(1.24)); g.lineTo(a, Y(1.24)); g.lineTo(a, Y(1.7)); g.fill();
       if (k % 2) { g.strokeStyle = '#0d1114'; g.lineWidth = 5; g.beginPath(); g.roundRect(a + 8, Y(2.54), 1.32 * PX - 16, .3 * PX, 7); g.stroke(); g.fillStyle = 'rgba(190,205,212,.55)'; g.fillRect(a + 8, Y(2.225), 1.32 * PX - 16, 2); rrect(g, a + .62 * PX, Y(2.29), .09 * PX, .035 * PX, 2, '#aeb8bd'); } }
@@ -53,18 +55,19 @@ function sideTex(t, z0, z1, axles, doors, right, sect) {
     if (right) for (const z of doors) { const x = X(z) - .62 * PX; rrect(g, x - 5, Y(2.62), 1.24 * PX + 10, (2.62 - .3) * PX, 4, '#14181b'); hole(g, () => { g.beginPath(); g.rect(x, Y(2.56), 1.24 * PX, (2.56 - .36) * PX); }); }
     if (t.brand === 'mercator' && t.roof === 'eco') { g.fillStyle = 'rgba(255,255,255,.92)'; g.font = `700 ${.2 * PX}px Arial`; g.textAlign = 'left'; }
     g.fillStyle = 'rgba(0,0,0,.25)'; for (let z = z0 + 1.5; z < z1 - .4; z += 1.5) g.fillRect(X(z), Y(1.12), 1.5, .78 * PX);
+    if (t.col === 'region') RGTR.late();
   });
 }
 function frontTex(t) {
   const Z = t.face === 'manto' ? 1 : 2; return canvasTex(512 * Z, Math.round(512 * HB / WB) * Z, (g, W, H) => {
-    g.scale(Z, Z); W /= Z; H /= Z; const s = W / WB, Y = y => H - y * s, m = t.col === 'multi', reg = t.col === 'region'; g.fillStyle = t.paint || (reg ? '#e9f0f2' : '#f7f7f4'); g.fillRect(0, 0, W, H);
+    g.scale(Z, Z); W /= Z; H /= Z; const s = W / WB, Y = y => H - y * s, m = t.col === 'multi', reg = t.col === 'region'; g.fillStyle = t.paint || (reg && t.face === 'old' ? '#3c434a' : '#f7f7f4'); g.fillRect(0, 0, W, H);
     if (m) { stripes(g, 0, W, 0, Y(2.8), 4, 1.6); }
-    const dark = '#14181b', gb = t.face === 'ivaro' ? 1.12 : t.face === 'old' ? 1.2 : t.face === 'veldo' ? 1.14 : 1.05, XF = x => W / 2 + x * s;
-    rrect(g, W * .035, Y(2.88), W * .93, (2.88 - (t.face === 'dark' ? .78 : t.face === 'norvo' ? .92 : gb)) * s, 26, dark);
+    const dark = '#14181b', gb = GB[t.face] || 1.05, XF = x => W / 2 + x * s;
+    rrect(g, W * .035, Y(2.88), W * .93, (2.88 - (t.face === 'dark' && !reg ? .78 : t.face === 'norvo' ? .92 : gb)) * s, 26, dark);
     const q = g.createLinearGradient(0, Y(2.4), W, Y(1.1)); q.addColorStop(0, 'rgba(110,135,148,.6)'); q.addColorStop(.45, 'rgba(40,56,64,.45)'); q.addColorStop(1, 'rgba(84,106,118,.55)'); hole(g, () => { g.beginPath(); g.roundRect(W * .06, Y(2.42), W * .88, (2.42 - gb - .1) * s, 20); }); rrect(g, W * .06, Y(2.42), W * .88, (2.42 - gb - .1) * s, 20, q);
     slot(g, XF(-.875), Y(2.768), 1.75 * s, .286 * s);   // табло стоит в кабине за этим окошком
     const low = m ? .62 : .9; if (m) { g.fillStyle = '#f07d1a'; g.beginPath(); g.moveTo(0, 0); g.lineTo(W * .05, 0); g.lineTo(W * .05, Y(1.0)); g.lineTo(W * .2, Y(.72)); g.lineTo(W * .2, H); g.lineTo(0, H); g.fill(); g.fillStyle = '#2f7fc8'; g.beginPath(); g.moveTo(W, 0); g.lineTo(W * .95, 0); g.lineTo(W * .95, Y(1.0)); g.lineTo(W * .8, Y(.72)); g.lineTo(W * .8, H); g.lineTo(W, H); g.fill(); [['#f6b21b', .2, .1], ['#ffffff', .3, .06], ['#2f9e46', .36, .03], ['#ffffff', .39, .24], ['#e3458f', .63, .035], ['#ffffff', .665, .035], ['#d92231', .7, .07], ['#ffffff', .77, .03]].forEach(([c, x, w]) => { g.fillStyle = c; g.fillRect(W * x, Y(.74), W * w + 1, H); }); }
-    if (reg) { g.fillStyle = t.paint ? '#c99a12' : '#cfd9dc'; g.fillRect(0, Y(.5), W, H); }
+    if (reg) RGTR.front(g, t, XF, Y, W, H, s, gb);
     if (t.face === 'norvo') { g.fillStyle = dark; g.beginPath(); g.moveTo(XF(-1.16), Y(1.1)); g.lineTo(XF(1.16), Y(1.1)); g.lineTo(XF(.8), Y(.82)); g.lineTo(XF(.52), Y(.7)); g.lineTo(XF(-.52), Y(.7)); g.lineTo(XF(-.8), Y(.82)); g.fill(); g.strokeStyle = '#4c565c'; g.lineWidth = 2; for (const y of [.99, .93, .87, .81]) { g.beginPath(); g.moveTo(XF(-.7), Y(y + .02)); g.lineTo(XF(0), Y(y - .02)); g.lineTo(XF(.7), Y(y + .02)); g.stroke(); } if (m) { rrect(g, XF(-.5), Y(.68), s, .13 * s, 4, '#fff'); g.fillStyle = '#23282c'; g.font = '700 24px Arial'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('multiplicity', W / 2, Y(.612)); } }
     // стыки бампера, буксирная заглушка, низ стекла с чёрной каймой
     g.strokeStyle = 'rgba(0,0,0,.3)'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(XF(-1.27), Y(.56)); g.lineTo(XF(-.62), Y(.56)); g.moveTo(XF(.62), Y(.56)); g.lineTo(XF(1.27), Y(.56)); g.stroke(); g.beginPath(); g.arc(XF(.6), Y(.46), 9, 0, 7); g.stroke();
@@ -73,7 +76,7 @@ function frontTex(t) {
     if (t.face === 'veldo') { g.fillStyle = '#5b6469'; g.font = '700 34px Arial'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('multiplicity', W / 2, Y(1.0)); }
     else if (t.face === 'dark' || !hd) { g.strokeStyle = '#8b969c'; g.lineWidth = 5; for (const y of [.98, .9]) { g.beginPath(); g.moveTo(W * .24, Y(y)); g.lineTo(W * .76, Y(y)); g.stroke(); } }
     else if (t.face === 'old') { g.strokeStyle = 'rgba(0,0,0,.28)'; g.lineWidth = 2; g.beginPath(); g.moveTo(XF(-1.1), Y(1.12)); g.quadraticCurveTo(XF(0), Y(.94), XF(1.1), Y(1.12)); g.stroke(); }
-    emblem[t.brand](g, W / 2, t.brand === 'ivaro' ? Y(.92) : t.face === 'veldo' ? Y(.8) : t.face === 'dark' ? Y(.93) : Y(1.0), t.brand === 'ivaro' ? 30 : t.brand === 'veldo' ? 20 : t.brand === 'norvo' ? 36 : 36, reg ? '#59646a' : t.brand === 'veldo' ? '#23292d' : t.face === 'old' ? '#59646a' : '#eef2f4');
+    emblem[t.brand](g, W / 2, t.brand === 'ivaro' ? Y(.92) : t.brand === 'sitera' ? Y(.79) : t.face === 'veldo' ? Y(.8) : t.face === 'dark' ? Y(reg ? .87 : .93) : Y(1.0), t.brand === 'ivaro' ? 30 : t.brand === 'veldo' ? 20 : t.brand === 'norvo' ? 36 : reg ? 30 : 36, reg ? '#2b3136' : t.brand === 'veldo' ? '#23292d' : t.face === 'old' ? '#59646a' : '#eef2f4');
     rrect(g, W * .4, Y(.52), W * .2, 30, 4, '#f3c62c'); g.fillStyle = '#1a1a1a'; g.font = '700 24px Arial'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('LX 3D', W / 2, Y(.52) + 16); g.fillStyle = '#2a2f33'; g.fillRect(0, Y(.33), W, H);
   });
 }
@@ -82,6 +85,7 @@ function rearTex(t) {
     g.scale(2, 2); W /= 2; H /= 2; const s = W / WB, Y = y => H - y * s, X = x => W / 2 + x * s, m = t.col === 'multi', face = t.face; g.fillStyle = t.paint || (m ? '#c4d62e' : t.col === 'region' ? '#e9f0f2' : '#f7f7f4'); g.fillRect(0, 0, W, H);
     if (m) { stripes(g, W * .16, W * .84, Y(1.32), Y(.42) - Y(1.32), 5, 1.4); g.fillStyle = '#e3458f'; g.fillRect(0, Y(.62), W * .1, H); g.fillStyle = '#2f7fc8'; g.fillRect(W * .9, Y(.62), W * .1, H); }
     if (t.col === 'white') { g.fillStyle = '#23272b'; g.fillRect(0, 0, W, Y(1.62)); g.fillStyle = '#f2b51d'; g.fillRect(0, Y(1.62), W, 12); g.fillStyle = '#2b2f33'; g.font = '700 36px Arial'; g.textAlign = 'center'; g.fillText('100% electric', W / 2, Y(.79)); }
+    if (t.col === 'region') RGTR.rear(g, t, X, Y, W, H, s);
     const grille = (x, y, w, h, n) => { rrect(g, X(x), Y(y), w * s, h * s, 8, '#3a4145'); g.fillStyle = '#6a7378'; for (let k = 1; k < n; k++) g.fillRect(X(x) + 6, Y(y) + h * s * k / n, w * s - 12, 3); };
     g.strokeStyle = 'rgba(0,0,0,.3)'; g.lineWidth = 1.6; g.beginPath(); g.roundRect(X(-.94), Y(1.56), 1.88 * s, .8 * s, 14); g.stroke(); g.beginPath(); g.moveTo(0, Y(.6)); g.lineTo(W, Y(.6)); g.stroke();
     // окантовка под стекло
@@ -89,7 +93,8 @@ function rearTex(t) {
       // высокие изогнутые фонари
       for (const d of [-1, 1]) { g.lineCap = 'round'; for (const [c, w, o] of [['#1c1f21', 44, 0], ['#b3131d', 28, 0], ['#f2494f', 8, .02], ['#ef8a1c', 9, -.045]]) { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.moveTo(X(d * (1.17 + o)), Y(1.72)); g.quadraticCurveTo(X(d * (1.15 + o)), Y(1.12), X(d * (.93 + o)), Y(.8)); g.stroke(); } } emblem.ivaro(g, X(-.34), Y(1.26), 20, t.paint ? '#3b3f42' : '#7a858b'); }
     else if (face === 'norvo') { rrect(g, X(-1.18), Y(2.92), 2.36 * s, 1.32 * s, 36, '#12171a'); for (const d of [-1, 1]) { rrect(g, X(d * 1.13) - 24, Y(1.56), 48, .74 * s, 12, '#1b1f22'); for (let k = 0; k < 4; k++) { g.fillStyle = ['#d3202b', '#d3202b', '#ef8a1c', '#e9edf0'][k]; g.beginPath(); g.arc(X(d * 1.13), Y(1.44 - k * .17), 14, 0, 7); g.fill(); } } grille(-.75, 1.3, .7, .34, 5); emblem.norvo(g, X(.62), Y(1.42), 30, m ? '#56600f' : '#5d676d'); }
-    else { rrect(g, X(-1.2), Y(2.94), 2.4 * s, (face === 'old' ? 1.3 : 1.42) * s, 44, '#12171a'); for (const d of [-1, 1]) { rrect(g, X(d * 1.12) - 32, Y(1.42), 64, .56 * s, 16, '#7d0f16'); rrect(g, X(d * 1.12) - 26, Y(1.38), 52, .2 * s, 10, '#e02531'); rrect(g, X(d * 1.12) - 26, Y(1.15), 52, .1 * s, 8, '#ef8a1c'); rrect(g, X(d * 1.12) - 26, Y(1.02), 52, .11 * s, 8, '#e02531'); } if (face === 'old') grille(-.8, 1.3, 1.6, .3, 4); if (face === 'veldo') grille(-.86, 1.46, .74, .72, 8); emblem[t.brand](g, X(face === 'veldo' ? .4 : 0), Y(face === 'veldo' ? 1.3 : 1.52) + 4, 30, '#59640f'); }
+    else { rrect(g, X(-1.2), Y(2.94), 2.4 * s, (face === 'old' ? 1.3 : 1.42) * s, 44, '#12171a'); for (const d of [-1, 1]) { rrect(g, X(d * 1.12) - 32, Y(1.42), 64, .56 * s, 16, '#7d0f16'); rrect(g, X(d * 1.12) - 26, Y(1.38), 52, .2 * s, 10, '#e02531'); rrect(g, X(d * 1.12) - 26, Y(1.15), 52, .1 * s, 8, '#ef8a1c'); rrect(g, X(d * 1.12) - 26, Y(1.02), 52, .11 * s, 8, '#e02531'); } const reg = t.col === 'region'; if (face === 'old' && !reg) grille(-.8, 1.3, 1.6, .3, 4); if (face === 'veldo') grille(-.86, 1.46, .74, .72, 8); emblem[t.brand](g, X(face === 'veldo' ? .4 : reg ? .46 : 0), Y(face === 'veldo' ? 1.3 : reg ? 1.3 : 1.52) + 4, reg ? 22 : 30, reg ? '#4d555b' : '#59640f'); }
+    if (t.col === 'region') RGTR.late();
     { const R = REAR[face], q = []; for (let k = 0; k <= 14; k++) { const v = k / 14; q.push([R.w * (1 - R.r + R.r * Math.sqrt(Math.sin(Math.min(1, v * 1.25) * Math.PI / 2))) - .012, lerp(R.y0, R.y1, v)]); } hole(g, () => { g.beginPath(); for (const [x, y] of q) g.lineTo(X(x), Y(y)); for (const [x, y] of q.reverse()) g.lineTo(X(-x), Y(y)); g.closePath(); }); }   // заднее стекло прозрачное
     rrect(g, X(-.27), Y(.66), .54 * s, 30, 4, '#f3c62c'); g.fillStyle = '#1a1a1a'; g.font = '700 24px Arial'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('LX 3D', W / 2, Y(.66) + 16); g.fillStyle = '#2a2f33'; g.fillRect(0, Y(.38), W, H);
   });
@@ -126,7 +131,7 @@ const WIPE_N = 48, WIPE = { px: .96, r0: .2, r1: 1.06, h: [.1, .165], a: [1.4, 1
 /* точка щётки или рычага: s — сторона (1 — водитель), r — вдоль, h — в сторону от оси */
 const wipeAt = (s, k, r, h) => { const a = WIPE.a[s > 0 ? 1 : 0] * k, c = Math.cos(a), n = Math.sin(a); return [s * (WIPE.px - r * c + h * n), r * n + h * c]; };
 function wiperGeo(z1, face, k) {
-  const gb = face === 'ivaro' ? 1.12 : face === 'old' ? 1.2 : face === 'veldo' ? 1.14 : 1.05, B = new Buf(), rub = rgb('#0e1011'), arm = rgb('#1d2124'), met = rgb('#4b5256'), { r0, r1, h: H } = WIPE;
+  const gb = GB[face] || 1.05, B = new Buf(), rub = rgb('#0e1011'), arm = rgb('#1d2124'), met = rgb('#4b5256'), { r0, r1, h: H } = WIPE;
   const P = (x, y, o) => [x, y, z1 - Math.max(0, y - 1.05) * .115 - .16 * (x / (WB / 2)) ** 2 + o];
   for (const s of [-1, 1]) {
     const h = H[s > 0 ? 1 : 0], Q = (r, u, o) => { const [x, y] = wipeAt(s, k, r, u); return P(x, gb + y, o); }, m = (r0 + r1) / 2, N = 6;
@@ -164,7 +169,7 @@ function roofKit(B, t, z0, zt, fr, m, w, dk) {
   const grey = rgb('#d3d8da'), mid = rgb('#8b959a'), slats = (a, b, y, hw) => { for (let z = a; z < b; z += .13) B.box(0, y, z, hw * 2, .02, .06, mid); }, hatch = z => { loft(B, 0, [[3.01, .42, z - .36, z + .36, .06], [3.07, .4, z - .34, z + .34, .08]], grey); B.box(0, 3.08, z, .5, .012, .42, mid); };
   if (t.roof === 'eco') {
     const cs = ['#d92231', '#f6b21b', '#2f9e46', '#2456a8', '#e3458f', '#f7f7f4'], a = z0 + .3, b = zt - (fr ? .45 : .3); pod(B, a, b, .3, 1.03, w);
-    for (const s of [-1, 1]) for (let k = 0, z = a + .2; z < b - 1; z += .8, k++) B.box(s * 1.025, 3.1, z + .4, .03, .19, .8, rgb(cs[(k * 5 + (s > 0 ? 2 : 0)) % 6]));
+    for (const s of [-1, 1]) for (let k = 0, z = a + .2; z < b - 1; z += .8, k++) B.box(s * 1.025, 3.1, z + .4, .03, .19, .8, rgb(t.col === 'region' ? '#f3f4f2' : cs[(k * 5 + (s > 0 ? 2 : 0)) % 6]));
     const f = fr ? b - 2.5 : b - .3; for (let z = a + .35, k = 0; z < f - 1.2; z += 1.42, k++) { loft(B, 0, [[3.31, .76, z, z + 1.28, .08], [3.39, .74, z + .02, z + 1.26, .1], [3.42, .66, z + .1, z + 1.18, .1]], k % 2 ? grey : w); for (const s of [-1, 1]) B.box(s * .3, 3.425, z + .64, .05, .012, .9, mid); }
     if (fr) { for (const x of [-.42, -.16, .16, .42]) { B.box(x, 3.42, b - 1.6, .055, .04, 1.55, rgb('#33393d')); for (const e of [-.7, .7]) B.box(x, 3.36, b - 1.6 + e, .07, .1, .07, rgb('#b8643a')); } fan(B, -.36, 3.32, b - .52, .2); fan(B, .36, 3.32, b - .52, .2); }
   }
@@ -179,7 +184,7 @@ function roofKit(B, t, z0, zt, fr, m, w, dk) {
 }
 /* Зеркало-«ухо» на кронштейне сверху */
 function mirror(B, s, z1, t) {
-  const c = t.face === 'ivaro' && !t.paint ? rgb('#3a5f9e') : rgb('#24292d'), k = rgb('#1b1f22'), x = s * 1.46, z = z1 + .12, y = 2.14, R = [[1.84, .07, z - .05, z + .05, .03], [1.88, .1, z - .07, z + .08, .04], [2.36, .105, z - .07, z + .085, .04], [2.44, .08, z - .055, z + .06, .03]];
+  const c = rgb('#24292d'), k = rgb('#1b1f22'), x = s * 1.46, z = z1 + .12, y = 2.14, R = [[1.84, .07, z - .05, z + .05, .03], [1.88, .1, z - .07, z + .08, .04], [2.36, .105, z - .07, z + .085, .04], [2.44, .08, z - .055, z + .06, .03]];
   chain(B, [[s * 1.17, 2.66, z1 - .42], [s * 1.36, 2.68, z1 - .06], [s * 1.45, 2.6, z1 + .09], [s * 1.46, 2.42, z1 + .12]], .05, k); loft(B, x, R, c); B.box(x, y + .06, z - .073, .165, .3, .008, rgb('#a9bcc6')); B.box(x, y - .2, z - .073, .165, .13, .008, rgb('#8fa4af'));
 }
 /* Подробное колесо: шина с плечом, диск, окна, гайки, ступица */
@@ -204,13 +209,13 @@ function detail(t, z0, z1, axles, doors, fr, re) {
   if (fr) {
     const P = facePt(z1), H = HEAD[f] || HEAD.manto, line = (y, o, w, c, m = 1.22) => { const q = []; for (let i = 0; i <= 10; i++) q.push(P((i / 5 - 1) * m, y, o)); chain(B, q, w, c); };
     for (const s of [-1, 1]) { plate(B, H.p.map(([x, y]) => [s * x, y]), P, .016, 1, rgb('#20262a')); for (const [x, y, r] of H.l) lens(B, P(s * x, y, .05), r, 1, [236, 243, 248], chr); chain(B, H.d.map(([x, y]) => P(s * x, y, .024)), .02, [244, 248, 250]); lens(B, P(s * .98, .47, .03), .042, 1, rgb('#dfe6ea'), k, 8); B.box(...P(s * 1.05, 2.93, .02), .1, .035, .04, am); }
-    line(.35, .01, .055, k); if (f !== 'manto') { const gb = f === 'ivaro' ? 1.12 : f === 'old' ? 1.2 : f === 'veldo' ? 1.14 : 1.05; line(gb - .03, .012, .03, k, 1.12); }
+    line(.35, .01, .055, k); if (f !== 'manto') { const gb = GB[f] || 1.05; line(gb - .03, .012, .03, k, 1.12); }
     if (f === 'dark') for (const y of [.98, .9]) for (const s of [-1, 1]) chain(B, [P(s * .2, y, .014), P(s * .42, y, .014), P(s * .64, y, .014)], .022, chr); if (f === 'ivaro') line(1.03, .012, .022, chr, 1.16);
     { const y0 = .47, w = .27, e = .06; chain(B, [P(-w, y0 - e, .008), P(w, y0 - e, .008), P(w, y0 + e, .008), P(-w, y0 + e, .008), P(-w, y0 - e, .008)], .016, k); } B.box(.0, 2.38, z1 - .27, .1, .07, .06, k);
   }
   if (re) {
     const P = rearPt(z0, f), G = { ivaro: [.3, 1.4, .46, .5, 8], norvo: [-.75, 1.3, .7, .34, 6], old: [-.8, 1.3, 1.6, .3, 5], veldo: [-.86, 1.46, .74, .72, 10] }[f];
-    if (G) { const [x, y, w, hh, n] = G; for (let i = 0; i < n; i++) B.box(...P(-(x + w / 2), y - hh * (i + .5) / n, .012), w - .04, hh / n * .5, .03, rgb('#59636a')); }
+    if (G && !(f === 'old' && t.col === 'region')) { const [x, y, w, hh, n] = G; for (let i = 0; i < n; i++) B.box(...P(-(x + w / 2), y - hh * (i + .5) / n, .012), w - .04, hh / n * .5, .03, rgb('#59636a')); }
     for (const s of [-1, 1]) {
       if (f === 'norvo') { plate(B, [[s * 1.04, .84], [s * 1.22, .84], [s * 1.22, 1.55], [s * 1.04, 1.55]], P, .012, -1, k);[red, red, am, [232, 236, 240]].forEach((c, i) => lens(B, P(s * 1.13, 1.44 - i * .17, .036), .056, -1, c, rgb('#4a1216'), 10)); }
       else if (f === 'ivaro') { const q = [[1.17, 1.72], [1.165, 1.5], [1.14, 1.28], [1.08, 1.06], [1.01, .92], [.93, .8]]; chain(B, q.map(([x, y]) => P(s * x, y, .0)), .1, rgb('#1c1f21')); chain(B, q.map(([x, y]) => P(s * x, y, .03)), .06, red); chain(B, q.slice(2).map(([x, y]) => P(s * (x - .055), y, .024)), .03, am); }
@@ -234,7 +239,7 @@ return { marks, HEAD, facePt, disc, roofKit, mirror, wheelFine, foldGeo, detail 
 BUS.solid = null;
 /* Салон: пол, обшивка, сиденья, поручни, водитель, пассажиры */
 function saloon(t, z0, z1, axles, doors, fr, re) {
-  const B = new Buf(), h = WB / 2 - .05, fl = rgb('#6d7276'), wall = rgb('#c9ccc8'), seat = t.col === 'region' ? [rgb('#2c4f8a'), rgb('#24406f')] : [rgb('#d23b46'), rgb('#2b63ad')], pole = rgb('#f0c21e'), dk = rgb('#1b1e20'), zf = fr ? z1 - .5 : z1, zr = re ? z0 + .25 : z0;
+  const B = new Buf(), h = WB / 2 - .05, fl = rgb('#6d7276'), wall = rgb('#c9ccc8'), seat = t.col === 'region' ? t.op.seat.map(rgb) : [rgb('#d23b46'), rgb('#2b63ad')], pole = rgb('#f0c21e'), dk = rgb('#1b1e20'), zf = fr ? z1 - .5 : z1, zr = re ? z0 + .25 : z0;
   { const c = h - .63; B.box(0, .34, (zf + zr) / 2, c * 2, .06, zf - zr, fl); let p = zr; for (const a of [...axles].sort((a, b) => a - b).concat(1e9)) { const e = Math.min(a - .62, zf); if (e - p > .05) for (const s of [-1, 1]) B.box(s * (c + h) / 2, .34, (e + p) / 2, h - c, .06, e - p, fl); p = a + .62; } } B.box(0, 2.6, (zf + zr) / 2, h * 2 - .1, .04, zf - zr - .2, rgb('#e4e4de'));
   for (const s of [-1, 1]) { const cut = [...axles.map(a => [a - .62, a + .62]), ...(s < 0 ? doors.map(d => [d - .62, d + .62]) : [])].sort((a, b) => a[0] - b[0]); let p = zr; const w = (a, b) => b - a > .05 && B.box(s * h, .75, (a + b) / 2, .04, .84, b - a, wall); for (const [a, b] of cut) { w(p, Math.min(a, zf)); p = Math.max(p, b); } w(p, zf); for (const a of axles) { B.box(s * (h - .62), .72, a, .05, .76, 1.28, dk); B.box(s * (h - .3), 1.1, a, .67, .05, 1.28, dk); for (const e of [-.64, .64]) B.box(s * (h - .3), .72, a + e, .67, .76, .04, dk); } }
   const skip = (z, s) => s < 0 && doors.some(d => Math.abs(d - z) < 1) || fr && z > z1 - 2.2; let k = 0; for (let z = zr + .55; z < zf - .5; z += .82) for (const s of [-1, 1]) { if (skip(z, s)) continue; k++; const y = axles.some(a => Math.abs(a - z) < .88) ? 1.14 : .5, c = seat[k % 2]; for (const x of [.98, .55]) { B.box(s * x, y + .28, z, .4, .1, .42, c); B.box(s * x, y + .66, z - .2, .4, .72, .08, c); if (hash(z * 3 + x, s + z0) > .62) { const q = rgb(['#3d4f63', '#8a3b3b', '#4d6b4a', '#c9a35a', '#56507a', '#2d2f33'][Math.floor(hash(z, x * s) * 6)]), sk = rgb(['#e6bd9b', '#c98f68', '#7a5137', '#f0cdb0'][Math.floor(hash(x, z * s) * 4)]); B.box(s * x, y + .6, z - .04, .36, .56, .24, q); B.box(s * x, y + 1.02, z - .02, .19, .25, .2, sk); B.box(s * x, y + 1.13, z - .05, .21, .1, .22, rgb(['#2b211b', '#6b4a2f', '#c9a468', '#3a3a3c'][Math.floor(hash(z + 1, x) * 4)])); } } }

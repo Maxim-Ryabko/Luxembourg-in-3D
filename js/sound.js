@@ -7,7 +7,7 @@ window.SOUND = (() => {
   const osc = (type, f, d) => { const o = ac.createOscillator(); o.type = type; o.frequency.value = f; o.connect(d); o.start(); return o; }, hiss = d => { const s = ac.createBufferSource(); s.buffer = noiseBuf; s.loop = true; s.connect(d); s.start(0, Math.random() * 1.5); return s; };
 
   /* ---- мотор: электрический вой, дизель и шины; один и тот же голос для своего автобуса и для соседних ---- */
-  const ELEC = { mercE: 1, mercEG: .9, norvoE: 1.12, tram: .74 }, HYB = { mercHG: .92, norvoH: 1.05 };
+  const ELEC = { mercE: 1, mercEG: .9, norvoE: 1.12, manto: 1.06, mercW: 1, mercC: 1, tram: .74 }, HYB = { mercHG: .92, norvoH: 1.05, mercD: 1, mantoW: 1.05 };
   function voice(full) {
     const v = { g: gain(0), pan: ac.createStereoPanner(), type: '', rpm: .2, on: 0 }; v.cut = filt('lowpass', 9000, .4, v.pan); v.g.connect(v.cut); v.pan.connect(fx);
     v.eg = gain(0, v.g); v.e1 = osc('sine', 100, v.eg); v.e2g = gain(.3, v.eg); v.e2 = osc('triangle', 200, v.e2g); if (full) { v.e3g = gain(0, v.eg); v.e3 = osc('sine', 1800, v.e3g); }
@@ -20,7 +20,7 @@ window.SOUND = (() => {
     const k = el || 1, w = a * k; to(v.e1.frequency, 70 + w * 38); to(v.e2.frequency, 142 + w * 76.4); if (v.e3) { to(v.e3.frequency, a < 4 ? 1450 : a < 9 ? 1900 : 2500, .03); to(v.e3g.gain, a > .2 ? .05 * Math.abs(thr) : 0); }
     to(v.eg.gain, el ? (a > .15 ? .035 + cl(a * .0055, 0, .06) + Math.abs(thr) * .06 : .006) * (hy ? 1 - d * .65 : 1) : 0);
     const gr = a < 4 ? 0 : a < 7.5 ? 1 : a < 12 ? 2 : 3, lo = [0, 4, 7.5, 12][gr], hi = [4, 7.5, 12, 26][gr], want = cl((gr ? .4 : .12) + (a - lo) / (hi - lo) * .5 + Math.max(0, thr) * .14, 0, 1.05); v.rpm += (want - v.rpm) * cl(dt * 4, 0, 1);
-    const f = (type === 'ivaro' ? 40 : 44) * (.55 + v.rpm); to(v.d1.frequency, f, .06); to(v.d2.frequency, f / 2, .06); if (v.d3) to(v.d3.frequency, f * 1.503, .06); to(v.df.frequency, 210 + v.rpm * 380 + Math.max(0, thr) * 260); to(v.dg.gain, d * (.17 + v.rpm * .1 + Math.max(0, thr) * .1));
+    const f = (/^ivaro|^sitera/.test(type) ? 40 : 44) * (.55 + v.rpm); to(v.d1.frequency, f, .06); to(v.d2.frequency, f / 2, .06); if (v.d3) to(v.d3.frequency, f * 1.503, .06); to(v.df.frequency, 210 + v.rpm * 380 + Math.max(0, thr) * 260); to(v.dg.gain, d * (.17 + v.rpm * .1 + Math.max(0, thr) * .1));
     const tr = type === 'tram'; to(v.tf.frequency, tr ? 190 + a * 22 : 320 + a * 45); to(v.tg.gain, cl(a / 16, 0, 1) ** 1.4 * (tr ? .5 : .3)); to(v.g.gain, level, .15);
   }
 
