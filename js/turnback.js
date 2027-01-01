@@ -166,7 +166,8 @@
     let b = q || trams().find(o => o.r.tb.k === k && o !== GAME.ride) || trams()[0]; for (const o of trams()) if (o !== b && o.r === r && o.s < 130) o.s = 400; b.r = r; b.s = 46; b.sid = null; b.hz = null; b.lay = 0; if (b.m) { GAME.s.remove(b.m.root); b.m = null; } TB.said = TB.offs = null; const all = GAME.buses; TRAFFIC.out = r; try { GAME.buses = [b, ...all.filter(o => o !== b)]; GAME.tram(); } finally { TRAFFIC.out = was; GAME.buses = all; }
   };
   /* кнопка в гараже, у трамвая: рядом с «Поехать» */
-  TB.menu = R => { if (!TB.routes.length) return; for (const [name, tip, go] of [[X + ' – ' + B, tx('d'), () => TB.drive()], ['Findel – Stadion', 'Findel – Stadion', () => TB.drive('full', 'F', 'SR')]]) { const b = document.createElement('button'), i = document.createElement('i'), s = document.createElement('span'), n = document.createElement('b'); i.textContent = 'T1'; i.style.background = '#5b2d8c'; n.textContent = name; s.append(n); b.append(i, s); b.title = tip; b.dataset.f = 'turnback'; b.onclick = () => { GARAGE.close(); go(); }; R.append(b); } };
+  /* маршруты для гаража: [название, подсказка, старт]; выбирает и запускает их garage.js кнопкой «Поехать» */
+  TB.lines = () => TB.routes.length ? [[X + ' – ' + B, tx('d'), () => TB.drive()], ['Findel – Stadion', 'Findel – Stadion', () => TB.drive('full', 'F', 'SR')]] : [];
   const hook = () => {
     document.body.append(dark, btn); const spawn = GAME.spawn, ui = GAME.ui, cam = GAME.camera, off = GAME.tramOff, move = GAME.moveBuses; GAME.moveBuses = function (dt) { clock = dt; return move.call(GAME, dt); };
     GAME.spawn = function () {

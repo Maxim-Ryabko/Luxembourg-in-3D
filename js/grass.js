@@ -8,7 +8,7 @@ GRASS.init = function (scene) {
   GRASS.col = ['#7fae58', '#8fbd64', '#6f9f4c', '#9cc06a', '#86a851'].map(c => new T3.Color(c)); GRASS.fl = ['#ffffff', '#f6d93c', '#ffffff', '#d98ac0', '#f6d93c'].map(c => new T3.Color(c));
 };
 GRASS.cell = function (i, j) {
-  const C = GRASS.C, o = [], x0 = i * C, z0 = j * C; for (let u = 0; u < C; u += 1.05) for (let v = 0; v < C; v += 1.05) { const r = hash(x0 + u, z0 + v), q = hash(z0 + v, x0 + u), x = x0 + u + r * 1.1, z = z0 + v + q * 1.1, k = MAP.landAt(x, z), p = k === 'grass' || k === 'meadow' || k === 'scrub' ? .85 : k === 'park' ? .7 : k === 'town' ? .55 : k === 'forest' ? .4 : 0; if (r * 7 % 1 > p) continue; if (MAP.roadsAt(x, z, 2.1).some(e => MAP.wayCls[e.w] < 10 || e.d < 1.7) || MAP.buildingAt(x, z) >= 0) continue; o.push(x, MAP.ground(x, z), z, r, q); }
+  const C = GRASS.C, o = [], x0 = i * C, z0 = j * C; for (let u = 0; u < C; u += 1.05) for (let v = 0; v < C; v += 1.05) { const r = hash(x0 + u, z0 + v), q = hash(z0 + v, x0 + u), x = x0 + u + r * 1.1, z = z0 + v + q * 1.1, k = MAP.landAt(x, z), p = k === 'grass' || k === 'meadow' || k === 'scrub' ? .85 : k === 'park' ? .7 : k === 'town' ? .55 : k === 'forest' ? .4 : 0; if (r * 7 % 1 > p) continue; if (MAP.roadsAt(x, z, 2.1).some(e => MAP.wayCls[e.w] < 10 || e.d < 2.7) || MAP.buildingAt(x, z) >= 0) continue; o.push(x, MAP.ground(x, z), z, r, q); }
   return o;
 };
 GRASS.update = function (x, z, hi) {

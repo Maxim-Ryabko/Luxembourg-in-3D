@@ -123,6 +123,8 @@ const PUT = {
     if (wide) { const mid = (r.l + r.hw) / 2, [x, z] = f.at(0, mid), y = Y + 5.75; B.beam([X, y, Z], [x, y + .15, z], .1, K.pole); head(B, H, x - f.ux * .2, y - .35, z - f.uz * .2, a, it.x, it.z, a, 0); }
     count('светофор');
   },
+  /* перед рельсами: красный, пока идёт трамвай, и стоп-линия */
+  P(it, r, B, M, T, H) { stopLine(M, r, it.d); const q = spot(r, it.d) || spot(r, it.d, -1); if (!q) { S.miss++; count('переезд без места'); return; } const a = q.p.a; mast(B, q, 3.4); head(B, H, q.x - q.p.ux * .24, q.y + 2.75, q.z - q.p.uz * .24, a, it.x, it.z, a, 0); H[H.length - 1][8] = it.X; count('переезд'); },
   G(it, r, B, M, T) { teeth(M, r, .6); sign(B, T, r, .8, [CELL.give]); },
   S(it, r, B, M, T) { stopLine(M, r, .6); sign(B, T, r, .8, [CELL.stop]); },
   R(it, r, B, M, T) {
@@ -154,6 +156,14 @@ let lights = null;
 const back = new Map(); /* сколько метров от узла светофора до его стоп-линии */
 S.back = (x, z, h) => back.get(nkey(x, z) + '|' + Math.round(h * 10)) ?? .5;
 S.faces = (x, z, a) => { if (!nodes) index(); if (!lights) { lights = new Map(); for (const L of tiles.values()) for (const it of L) if (it.t === 'L') { const r = road(it); if (!r) continue; const k = nkey(it.x, it.z), v = lights.get(k), h = walk(r, .01).a; back.set(k + '|' + Math.round(h * 10), lineAt(r, lineBack(it, r)).back); v ? v.push(h) : lights.set(k, [h]); } } const v = lights.get(nkey(x, z)); return !!v && v.some(h => Math.cos(h - a) > .5); };
+/* светофоры у рельсов там, где на карте их нет. Если перед рельсами уже есть обычный светофор, он и так краснеет под трамвай (PRIO.green) */
+S.gates = L => {
+  S.faces(0, 0, 0); S.gate = { add: 0, has: 0, no: 0 }; const X = MAP.X, Z = MAP.Z, old = []; for (const A of tiles.values()) for (const it of A) if (it.t === 'L') { const r = road(it); if (r) old.push([it.x, it.z, walk(r, .01).a]); }
+  for (const g of L) { const s = Math.sin(g.a), c = Math.cos(g.a); if (old.some(q => { const dx = g.x - q[0], dz = g.z - q[1], f = dx * s + dz * c; return f > -2 && f < 34 && Math.abs(dx * c - dz * s) < 9 && Math.cos(q[2] - g.a) > .8; })) { S.gate.has++; continue; }
+    const mk = (w, i, d) => { const one = MAP.wayF[w] & 1, hw = MAP.wayW[w] / 20; return { w, i, s: d, hw, one, l: one ? -hw : 0, L: Math.max(1, MAP.wayL[w]), c: MAP.wayCls[w], bay: MAP.wayCls[w] === 5 && CITY.parkAt(w, Math.min(i, i - d)) ? 2.05 : 0 }; }; let r = mk(g.w, g.i, g.s), d = g.d, a = avail(r);
+    for (let n = 0; n < 3 && a < d + .8; n++) { /* линия выходит за начало улицы: ставим на той, что ведёт сюда */ const e = r.s > 0 ? MAP.start[r.w] : MAP.start[r.w + 1] - 1, h = Math.atan2(X[e + r.s] - X[e], Z[e + r.s] - Z[e]), N = nodes.get(nkey(X[e], Z[e])) || []; let b = null, m = .85; for (let q = 0; q < N.length; q += 2) for (const k of [1, -1]) { const W = N[q], j = N[q + 1], p = j - k; if (W === r.w || p < MAP.start[W] || p >= MAP.start[W + 1] || k < 0 && MAP.wayF[W] & 1 || MAP.wayCls[W] > 6 && MAP.wayCls[W] !== 9) continue; const v = Math.cos(Math.atan2(X[j] - X[p], Z[j] - Z[p]) - h); if (v > m) { m = v; b = [W, j, k]; } } if (!b) { r = null; break; } d -= a; r = mk(...b); a = avail(r); }
+    if (!r || a < d + .5) { S.gate.no++; continue; } const p = walk(r, d), k = CITY.tileKey(p.x, p.z), A = tiles.get(k), o = { t: 'P', x: p.x, z: p.z, k: 0, o: 0, v: 0, r, d, X: g.X }; A ? A.push(o) : tiles.set(k, [o]); S.gate.add++; }
+};
 /* точный курс, для которого горит этот светофор: по нему и спрашиваем фазу */
 S.angle = (x, z, a) => { if (!S.faces(x, z, a)) return a; let b = a, m = -2; for (const h of lights.get(nkey(x, z))) { const c = Math.cos(h - a); if (c > m) { m = c; b = h; } } return b; };
 /* Пешеходам зелёный, только когда красный горит всем машинам, которые едут прямо через этот переход: и своему перекрёстку, и соседнему.
@@ -206,7 +216,7 @@ function laneArrows(q, M) {
 }
 S.build = function (key, G) {
   crossings(); lanesIndex(); const A = lanesBy && lanesBy.get(key) || [], L = tiles.get(key) || []; if (!L.length && !A.length) return; const B = new Buf(), M = new Buf(), T = new Buf(), H = []; takeRoad(key, G);
-  for (const it of L) { if (!MAP.inside(it.x, it.z) || it.dead) continue; const r = road(it); if (!r || MAP.wayF[r.w] & 4) { count('без дороги'); continue; } PUT[it.t](it, r, B, M, T, H); }
+  for (const it of L) { if (!MAP.inside(it.x, it.z) || it.dead) continue; const r = it.r || road(it); if (!r || MAP.wayF[r.w] & 4) { count('без дороги'); continue; } PUT[it.t](it, r, B, M, T, H); }
   for (const q of A) if (MAP.inside(q.x, q.z)) laneArrows(q, M);
   const add = (b, m, sh) => { if (!b.v) return; const o = new T3.Mesh(b.geo(), m); o.castShadow = sh; o.receiveShadow = true; o.matrixAutoUpdate = false; G.add(o); }; add(B, CITY.mat.solid, true); add(FIX(M), CITY.mat.mark, false); add(T, mat, false); S.heads.set(key, H); mesh = null;
 };
@@ -215,7 +225,7 @@ let wait = 0;
 S.update = function (dt, x, z) {
   if ((wait -= dt) > 0 || !nodes) return; wait = .3; const MAX = 1500;
   if (!lamp) { lamp = new T3.InstancedMesh(new T3.CircleGeometry(.115, 10), new T3.MeshBasicMaterial(), MAX); lamp.frustumCulled = false; lamp.setColorAt(0, new T3.Color()); CITY.scene.add(lamp); S.o = new T3.Object3D(); S.c = Object.fromEntries(Object.entries({ r: '#ff3020', y: '#ffb01c', g: '#25e06a', r0: '#3a1412', y0: '#382a0e', g0: '#0f2c1b' }).map(([k, v]) => [k, new T3.Color(v)])); }
-  let n = 0; const o = S.o, C = S.c; for (const H of S.heads.values()) for (const h of H) { if (Math.abs(h[0] - x) > 300 || Math.abs(h[2] - z) > 300 || n > MAX - 3) continue; const on = h[7] ? (S.walk(h[7], h[7].W * 2 / 1.45) ? 1 : 0) : TRAFFIC.green(h[4], h[5], h[6]); o.rotation.y = h[3]; (h[7] ? ['r', 'g'] : ['r', 'y', 'g']).forEach((c, k) => { o.position.set(h[0], h[1] - k * .32, h[2]); o.updateMatrix(); lamp.setMatrixAt(n, o.matrix); lamp.setColorAt(n++, C[k === on ? c : c + '0']); }); }
+  let n = 0; const o = S.o, C = S.c; for (const H of S.heads.values()) for (const h of H) { if (Math.abs(h[0] - x) > 300 || Math.abs(h[2] - z) > 300 || n > MAX - 3) continue; const on = h[7] ? (S.walk(h[7], h[7].W * 2 / 1.45) ? 1 : 0) : h[8] ? PRIO.lamp(h[8]) : TRAFFIC.green(h[4], h[5], h[6]); o.rotation.y = h[3]; (h[7] ? ['r', 'g'] : ['r', 'y', 'g']).forEach((c, k) => { o.position.set(h[0], h[1] - k * .32, h[2]); o.updateMatrix(); lamp.setMatrixAt(n, o.matrix); lamp.setColorAt(n++, C[k === on ? c : c + '0']); }); }
   lamp.count = n; lamp.instanceMatrix.needsUpdate = lamp.instanceColor.needsUpdate = true;
 };
 function atlas() {

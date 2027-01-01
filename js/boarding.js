@@ -19,14 +19,20 @@ function look(v) {
   const m = v.m; if (!m) return null; if (v.type === 'tram') { const C = v.me && GAME.tc, sd = v.me ? C.doorL ? -1 : C.doorR ? 1 : 0 : v.op ? v.sd || 1 : 0; return { tram: true, sd, want: !!sd && Math.abs(v.v) < .05, k: Math.max(m.open.right, m.open.left), open: !!sd && (sd > 0 ? m.open.right : m.open.left) > .9 }; }
   if (!DOORS.count(m)) return null; const w = m.doorTo > .5 && Math.abs(v.v) < .3; let k = 0; for (let i = DOORS.count(m); i--;) k = Math.max(k, DOORS.state(m, i)); return { tram: false, sd: 1, want: w, k, open: w && k > .9 };
 }
+/* сколько людей в салоне у игрока: на рейсе считает job.js, иначе v.load; на миссиях автобус полный */
+const load = v => v === GAME.player ? JOB.run ? JOB.run.pax : typeof MISSION !== 'undefined' && MISSION.run ? 40 : v.load || 0 : v.load || 0, off = v => typeof BOARD !== 'undefined' && BOARD.closed(v);
+const riders = v => { const s = S.get(v); return Math.max(0, load(v) + (s && !(v === GAME.player && JOB.run) ? s.nin - s.nout : 0)); };
+/* табло «без пассажиров» включили при открытых дверях: кто шёл к дверям, возвращается, остальные выходят */
+function clear(s) { s.shut = true; let n = riders(s.v); for (const q of PEOPLE.list) if (!q.dead && q.act && q.act.s === s) { if (q.act.ph === 'go' || q.act.ph === 'turn') home(q); else if (q.act.ph === 'stay') n--; } s.tin = s.nin; if (!PEOPLE.dens() || v0(s)) return; for (n = Math.min(40, n); n-- > 0;) stay(s, s.D[Math.random() * s.D.length | 0]); }
+const v0 = s => s.v === GAME.player && JOB.run && JOB.run.ready;
 function begin(v, k) {
   const mine = v.me || v === GAME.player, D = doors(v, k.tram, k.sd).filter(d => k.tram || !v.m.doorSel || v.m.doorSel[d.i]), f = D[0]; if (!f) return null;
   const s = { v, k, mine, D, tin: 0, tout: 0, nin: 0, nout: 0, /* собираются зайти и выйти; уже зашли и вышли */ t: 0, held: 0, close: false, spot: spotOf(k.tram ? v.x : f.x, k.tram ? v.z : f.z, Math.atan2(f.fx, f.fz), k.tram, k.sd) }; if (!s.spot) return s; const h = s.spot.deck;
   for (const d of D) { const o = at2(d, 0, .7, 0); if (!k.tram && MAP.buildingAt(o.x, o.z) >= 0) { d.bad = true; continue; } if (h) { const t = (o.x - h.x) * Math.sin(h.a) + (o.z - h.z) * Math.cos(h.a); d.yo = h.pt ? h.pt(t, 1.9)[1] : d.y; d.bad = h.runs ? !h.runs.some(e => t > e[0] + .6 && t < e[1] - .6) : PEOPLE.check(o.x, o.z, d.y, -1, .1) === 1; } else { const y = MAP.surface(o.x, o.z, d.y - .3).y; d.yo = y + PEOPLE.lift(o.x, o.z, y); d.bad = Math.abs(d.yo - d.y) > .9; } }
   s.D = D.filter(d => !d.bad); if (!s.D.length) { s.spot = null; return s; }
   // сколько выходит и заходит: на своём рейсе столько, сколько считает job.js
-  const R = v === GAME.player && JOB.run && JOB.run.dwell ? JOB.run : null, n = v.r && v.r.stops.length, shut = !!(v.me && typeof BOARD !== 'undefined' && BOARD.closed(v)), /* на табло «без пассажиров»: все выходят, никто не заходит */ last = shut || (R ? R.next === R.last : n && v.stop === n - 1), first = !R && v.stop === 0, dens = PEOPLE.dens(), max = k.tram ? v.me ? 20 : 10 : 6;
-  let out = R ? Math.min(R.out, 30) : first ? 0 : Math.round(rnd(k.tram ? 2 : 0, last ? max + 2 : Math.min(max, 12) * .8) * Math.min(1, dens * 1.4)), inn = last ? 0 : R ? R.in : max; if (!dens) out = 0;
+  const R = v === GAME.player && JOB.run && JOB.run.dwell ? JOB.run : null, n = v.r && v.r.stops.length, shut = mine && off(v), /* на табло «без пассажиров»: все выходят, никто не заходит */ last = shut || (R ? R.next === R.last : n && v.stop === n - 1), first = !R && v.stop === 0, dens = PEOPLE.dens(), max = k.tram ? v.me ? 20 : 10 : 6;
+  s.shut = shut; s.last = last; let out = shut || last && mine ? Math.min(load(v), 40) : R ? Math.min(R.out, 30) : first ? 0 : Math.round(rnd(k.tram ? 2 : 0, last ? max + 2 : Math.min(max, 12) * .8) * Math.min(1, dens * 1.4)), inn = last ? 0 : R ? R.in : max; if (mine) out = Math.min(out, load(v)); if (!dens) out = 0;
   for (let i = 0; i < out; i++) stay(s, s.D[Math.random() * s.D.length | 0]);
   const reach = mine ? 15 : 8, L = PEOPLE.places(s.spot).map(t => t.on).filter(q => q && !q.dead && !q.act && !q.walk && !q.kid).map(q => { let b = reach, e = null; for (const d of s.D) { const r = Math.hypot(d.x - q.x, d.z - q.z) + d.q * .8; if (r < b) { b = r; e = d; } } return e && Math.random() < (R ? 1 : .8) ? (e.q++, [b, q, e]) : null; }).filter(Boolean).sort((a, b) => a[0] - b[0]).slice(0, inn);
   s.tin = L.length; for (const d of s.D) d.q = 0; for (const [, q, d] of L) { const j = d.q++, u = (j % 2 ? 1 : -1) * 1.0, w = .55 + (j >> 1) * .6, u0 = (q.x - d.x) * d.fx + (q.z - d.z) * d.fz; q.pose = 0; PEOPLE.paint(q); q.act = { s, d, ph: 'go', home: q.spot, u, w: 9, late: rnd(0, .5), pts: Math.abs(u0) > 2 ? [at2(d, u0 - Math.sign(u0) * .6, .75, d.yo), at2(d, u, w, d.yo)] : [at2(d, u, w, d.yo)] }; }
@@ -52,7 +58,7 @@ const best = (d, ph) => { let b = null; for (const q of PEOPLE.list) if (!q.dead
 function update(dt, x, z) {
   if (!PEOPLE.ready) return; const near = v => v && v.m && Math.hypot(v.x - x, v.z - z) < FAR, on = GAME.mode !== 'fly' && GAME.mode !== 'menu', L = GAME.player ? [...GAME.buses, GAME.player] : GAME.buses;
   for (const v of L) { if (!near(v)) continue; const k = look(v); let s = S.get(v); if (!k) continue; if (!s) { if (on && k.want && k.k > .02) { s = begin(v, k); if (s) S.set(v, s); } continue; }
-    s.t += dt; s.ready = k.open; if (!k.want || k.sd !== s.k.sd) s.over = true; if (!s.mine && v.wait < 3.4) s.close = true; if (!s.mine && !s.over && v.wait > 0 && v.wait < 2.4 && s.held < HOLD && block(v)) { v.wait += dt; s.held += dt; stats.held += dt; }
+    s.t += dt; s.ready = k.open; if (s.mine && !s.shut && s.spot && k.open && !s.over && off(v)) clear(s); if (!k.want || k.sd !== s.k.sd) s.over = true; if (!s.mine && v.wait < 3.4) s.close = true; if (!s.mine && !s.over && v.wait > 0 && v.wait < 2.4 && s.held < HOLD && block(v)) { v.wait += dt; s.held += dt; stats.held += dt; }
     if (s.over && (k.k < .05 || Math.abs(v.v) > .3 || k.want && k.sd !== s.k.sd)) s.end = true; }
   for (const [v, s] of S) if (!near(v) || !L.includes(v)) s.over = s.end = true;
   for (const s of S.values()) if (s.ready && !s.over && !s.close && s.spot) for (const d of s.D) { if ((d.tm -= dt) > 0) continue; let b = best(d, 'stay'); if (b) { letOut(d, b); d.tm = best(d, 'stay') ? rnd(.75, 1.1) : 1.5; continue; }
@@ -60,7 +66,7 @@ function update(dt, x, z) {
   for (const q of PEOPLE.list) { const a = q.act; if (!a || q.dead) continue; const s = a.s, gone = s.over || s.close;
     if (a.done === 'out') away(q, s); else if (a.done === 'home') { q.act = null; q.walk = false; q.wait = 1; if (!q.spot) q.gone = true; } else if (gone && (a.ph === 'go' || a.ph === 'turn')) home(q); else if (s.over && late(q)) { s.nin--; if (q.spot) home(q); else { stats.back++; away(q, s); } }
     else if (s.end && a.ph !== 'home' && !(a.ph === 'out' && a.w > .5)) { if (inDoor(q)) stats.forced++; if (a.ph === 'in' && a.w > .2) { s.nin--; away(q, s); } else { q.act = null; PEOPLE.kill(q); } } }
-  for (const [v, s] of S) if (s.end) S.delete(v);
+  for (const [v, s] of S) if (s.end) { S.delete(v); if (s.mine) v.load = s.shut && !PEOPLE.dens() ? 0 : PEOPLE.dens() ? Math.max(0, (v.load || 0) + s.nin - s.nout) : s.last ? 0 : Math.max(0, (v.load || 0) + Math.round(rnd(2, 8) - rnd(0, 3))); }
 }
 /* игрок закрывает двери: если в них человек, они закроются сами, когда он пройдёт */
 const pend = { v: null, t: 0, side: '' };
@@ -75,5 +81,5 @@ const tick = GAME.tick; GAME.tick = function (dt) { guard(dt); tick.call(this, d
 const late = q => q.act.ph === 'in' && q.act.w >= .5, aboard = s => s.nin - PEOPLE.list.filter(q => !q.dead && q.act && q.act.s === s && late(q)).length;
 /* ещё кто-то идёт к дверям, ждёт у них или выходит */
 const busy = s => PEOPLE.list.some(q => !q.dead && q.act && q.act.s === s && q.act.ph !== 'sit' && q.act.ph !== 'home' && !q.act.done);
-return { stats, block, busy, aboard, sessions: S, update };
+return { stats, riders, block, busy, aboard, sessions: S, update };
 })();

@@ -159,14 +159,14 @@ function tramSurf(x, z) {
   const m = Math.max(...N); return m ? SURF[N.indexOf(m)] : '';
 }
 /* трамвайный путь: на переездах асфальт дороги идёт насквозь, рельсы вровень с ним; между путями то же покрытие */
-function tramway(rd, sd, sl, mk, so, w, a, len, up, br, tu) {
+function tramway(rd, sd, sl, mk, so, bl, w, a, len, up, br, tu) {
   const X = MAP.X, Z = MAP.Z, dx = (X[a + 1] - X[a]) / len, dz = (Z[a + 1] - Z[a]) / len, n = Math.max(1, Math.round(len / 2)), S = [];
   for (let i = 0; i < n; i++) {
     const t = (i + .5) / n, x = lerp(X[a], X[a + 1], t), z = lerp(Z[a], Z[a + 1], t), y = up ? lerp(MAP.Y[a], MAP.Y[a + 1], t) : MAP.ground(x, z), W = [1.55, 1.55]; let cross = false;
     for (const q of MAP.roadsAt(x, z, 4)) { if (q.a === a || Math.abs(q.y - y) > 1.2) continue; const c = MAP.wayCls[q.w], ux = X[q.a + 1] - X[q.a], uz = Z[q.a + 1] - Z[q.a], cos = Math.abs(ux * dx + uz * dz) / (Math.hypot(ux, uz) || 1);
       if (c === 10) { if (cos > .94 && q.d > 1.5 && q.d < 5.4 && q.t > 0 && q.t < 1) { const s = (X[q.a] + ux * q.t - x) * -dz + (Z[q.a] + uz * q.t - z) * dx > 0 ? 1 : 0; W[s] = Math.min(W[s] === 1.55 ? 9 : W[s], q.d / 2 + .02); } }
       else if ((c < 7 || c === 9) && !(MAP.wayF[q.w] & 4) && (q.d < q.half || cos < .9 && q.d < q.half + 1.5)) cross = true; }
-    S.push([cross ? 'A' : tramSurf(x, z) || (!br && !up && MAP.landAt(x, z) === 'grass' ? 'G' : 'C'), W[0], W[1]]);
+    S.push([cross ? 'A' : tramSurf(x, z) || (!br && Math.abs(y - MAP.ground(x, z)) < .8 && MAP.landAt(x, z) === 'grass' ? 'G' : 'C'), W[0], W[1]]);
   }
   for (let i = 1; i < n - 1; i++) if (S[i][0] !== 'A' && S[i - 1][0] === 'A' && (S[i + 1][0] === 'A' || S[i + 2] && S[i + 2][0] === 'A')) S[i][0] = 'A';
   for (const e of [1, 2]) for (let i = 1; i < n - 1; i++) if (S[i][e] === 1.55 && S[i - 1][e] !== 1.55) { let j = i + 1; while (j < n && S[j][e] === 1.55) j++; if (j < n && j - i < 5) S[i][e] = S[i - 1][e]; }
@@ -174,7 +174,7 @@ function tramway(rd, sd, sl, mk, so, w, a, len, up, br, tu) {
   for (let i = 0; i < n;) {
     let j = i + 1; while (j < n && S[j][0] === S[i][0] && Math.abs(S[j][1] - S[i][1]) < .12 && Math.abs(S[j][2] - S[i][2]) < .12) j++; const [k, l, r] = S[i], f0 = i / n, f1 = j / n;
     const lay = (y, c) => { for (const [p, q] of [[-l, -.72], [-.72, .72], [.72, r]]) strip(rd, w, a, p, q, y, c, f0, f1); };   // стык ровно под рельсом: покрытие его не накроет
-    if (k === 'G') { lay(.1, C.tramGrass); for (const o of [-.72, .72]) railAt(mk, w, a, len, o, .06, .17, f0, f1); }
+    if (k === 'G') { /* не в бетоне и не в асфальте: щебень и шпалы */ bed(bl, w, a, len, [[-(l === 1.55 ? 2.3 : l), l === 1.55 ? -.22 : .08], [-Math.min(l, 1.62), .08], [Math.min(r, 1.62), .08], [r === 1.55 ? 2.3 : r, r === 1.55 ? -.22 : .08]], 2.6, 2.4, .6, f0, f1); for (const o of [-.72, .72]) railAt(mk, w, a, len, o, .06, .17, f0, f1); }
     else {
       if (k === 'C') { bed(sl, w, a, len, [[-l, .14], [-.72, .14], [.72, .14], [r, .14]], 1.55, 6, 3, f0, f1); for (const [s, e] of [[-1, l], [1, r]]) if (e === 1.55) prof(so, w, a, len, [[1.55 * s, .14], [1.55 * s, -.25]], [C.concrete], [s], f0, f1); }
       else if (k === 'P') lay(.13, C.paver); else lay(.135, C.asphalt);
@@ -425,7 +425,7 @@ CITY.buildRoads = function (key, G) {
   for (let q = 0; q < S.length; q += 2) {
     const w = S[q], a = S[q + 1], c = MAP.wayCls[w], hw = MAP.wayW[w] / 20, F = MAP.wayF[w], one = F & 1, br = F & 2, tu = F & 4, up = (MAP.ptF[a] | MAP.ptF[a + 1]) & 1, e = MAP.start[w + 1] - 1, len = Math.hypot(X[a + 1] - X[a], Z[a + 1] - Z[a]) || .1, dx = (X[a + 1] - X[a]) / len, dz = (Z[a + 1] - Z[a]) / len;
     if (c === 10) {   // трамвай: полотно и рельсы
-      tramway(rd, sd, sl, mk, so, w, a, len, up, br, tu); if (cutAt(w, a)) { CITY.sdTmp = sd; CITY.rdTmp = rd; cutSeg(so, w, a, hw); }
+      tramway(rd, sd, sl, mk, so, bl, w, a, len, up, br, tu); if (cutAt(w, a)) { CITY.sdTmp = sd; CITY.rdTmp = rd; cutSeg(so, w, a, hw); }
       if (F & 8) { const h = [a, a + 1].map(i => [X[i], (up ? MAP.Y[i] : MAP.ground(X[i], Z[i])) + 5.74, Z[i]]); so.beam(h[0], h[1], .05, C.dark); if (!tu) { h[0][1] += .75; h[1][1] += .75; so.beam(h[0], h[1], .035, C.dark); } }
       if (F & 8 && !tu) for (let t = (a * 7) % 40; t < len; t += 40) mast(so, w, a, t / len, 2.6, 6.2, 5.6);
       if (F & 8 && !tu) { if (a === MAP.start[w]) wireEnd(so, w, a, 0, -dx, -dz, up); if (a + 1 === e) wireEnd(so, w, a, 1, dx, dz, up); }

@@ -45,4 +45,6 @@ class Buf {
     g.setIndex(this.v > 65535 ? new T3.BufferAttribute(new Uint32Array(this.i), 1) : new T3.BufferAttribute(new Uint16Array(this.i), 1)); g.computeBoundingSphere(); return g;
   }
 }
+/* Люди в салоне: показать первых n. ends — где в меше кончается каждый человек; данные общие, у каждой машины своя только граница показа */
+function crowdMesh(geo, mat) { const g = new T3.BufferGeometry(), E = geo.userData.ends || []; for (const k in geo.attributes) g.setAttribute(k, geo.attributes[k]); if (geo.index) g.setIndex(geo.index); g.boundingSphere = geo.boundingSphere; const m = new T3.Mesh(g, mat); m.castShadow = m.receiveShadow = false; m.userData.max = E.length; m.userData.show = n => { n = Math.max(0, Math.min(E.length, n)); m.visible = n > 0; g.setDrawRange(0, n ? E[n - 1] : 0); return n; }; m.userData.show(E.length); return m; }
 function canvasTex(w, h, draw) { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new T3.CanvasTexture(c); t.colorSpace = T3.SRGBColorSpace; t.anisotropy = 8; return t; }
