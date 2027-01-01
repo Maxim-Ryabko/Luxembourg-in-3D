@@ -301,8 +301,9 @@ function section(t, key, z0, z1, axles, doors, sect) {
   const wh = []; for (const a of axles) for (const s of [-1, 1]) { const p = new T3.Group(); p.position.set(s * (WB / 2 - .11), .48, a); const o = new T3.Mesh(wheelGeo, BUS.solid); p.add(o); W.add(p); wh.push({ p, o, front: fr && a === axles[0] }); }
   return { stw, G, W, wh, leaves, crowd, inner, drv, det, mk, bare(c) { top.geometry = topGeo(!c); } };
 }
+/* конечная на табло трамвая */ BUS.dest = (m, dest) => { m.sgn = undefined; m.set('', dest.includes('Findel') ? 'Findel - Luxembourg Airport' : dest.includes('Dépôt') ? 'Luxexpo' : dest); };
 BUS.make = function (type, ref, dest) {
-  if (type === 'tram') { const m = TRAM.make(); m.t = m.t || { fo: 2 }; m.set('', dest.includes('Findel') ? 'Findel - Luxembourg Airport' : dest.includes('Dépôt') ? 'Luxexpo' : dest); m.near = () => 0; m.lights = m.lights || (() => 0); return m; }
+  if (type === 'tram') { const m = TRAM.make(); m.t = m.t || { fo: 2 }; BUS.dest(m, dest); m.near = () => 0; m.lights = m.lights || (() => 0); return m; }
   BUS.solid = BUS.solid || CITY.mat.solid; const t = BUS.types[type], z1 = t.fo, z0 = z1 - t.L, root = new T3.Group(), body = new T3.Group(); root.add(body);
   const doors = t.tail ? [1.75, -2.6] : [1.75, -3.0, ...(t.col === 'region' ? [] : [z0 + 2.1])], ax = t.ax3 ? [0, -t.wb, -t.wb - t.ax3] : [0, -t.wb], a = section(t, type + 'A', z0, z1, ax, doors, t.tail ? 'front' : 0), sus = a.G; body.add(a.G, a.W); const wh = [...a.wh]; let tail = null, folds = null;
   if (t.tail) { tail = new T3.Group(); const s = section(t, type + 'T', -.7 - t.tail.L, -.7, [-.7 - t.tail.ax + .2], [-2.2], 'tail'); tail.add(s.G, s.W); a.leaves.push(...s.leaves); a.tailG = s.G; a.inner2 = s.inner; a.crowd2 = s.crowd; a.det2 = s.det; a.mk2 = s.mk; wh.push(...s.wh); root.add(tail); folds = bellows(sus, tail, s.G, z0); root.add(folds.mesh); }

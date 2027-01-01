@@ -78,7 +78,7 @@
   const sEnd = r => { const z = zones(r)[0]; return z ? z.s0 : 0; };
   /* новая голова там, где был хвост: трамвай не сдвигается ни на метр */
   const turned = (o, s, n) => { const t = at(o, s - 38.2); let m = 1e9, v = 45; for (let q = 41; q < 75; q += .05) { const e = at(n, q + 2), d = Math.hypot(e[0] - t[0], e[2] - t[2]); if (d < m) { m = d; v = q; } } return v; };
-  const swap = b => { const o = b.r, n = TIMES.next(b), s = turned(o, b.s, n), h = b.hz; b.r = n; b.s = s; b.v = 0; b.wait = 0; b.sid = null; b.hz = h && zones(n).find(z => z.t === h.t) || null; b.lay = b.me ? 0 : LAY; if (b.m) { GAME.s.remove(b.m.root); b.m = null; } b.wire = undefined; GAME.nextStop(b); };
+  const swap = b => { const o = b.r, n = TIMES.next(b), s = turned(o, b.s, n), h = b.hz; b.r = n; b.s = s; b.v = 0; b.wait = 0; b.sid = null; b.hz = h && zones(n).find(z => z.t === h.t) || null; b.lay = b.me ? 0 : LAY; /* вагон остаётся на месте, меняется только кабина */ b.rev = !b.rev; if (b.m) { b.m.swap(); BUS.dest(b.m, n.b); if (b.me) { TRAM.cab.forget(); GAME.cabOf = null; } } b.wire = undefined; GAME.nextStop(b); };
   TB.swap = swap;
   TB.stop = b => { let d = b.gate === undefined ? Infinity : b.gate - b.s; if (ends(b.r) && (b.me || b.stop < 0) && b.s > L(b.r) - 200) d = Math.min(d, L(b.r) - (b.me ? 2.5 : 6) - b.s); if (b.lay > 0) d = Math.min(d, 0); return Math.max(0, d); };
   /* хвост переднего трамвая на моём пути: останавливаемся в 3 м */
@@ -131,7 +131,7 @@
   const eye = new T3.Vector3(), way = m => {
     /* по проходу, обходя стоящих пассажиров: [в сторону, вдоль секции] */
     const f = m.t.fo, C = [[0, m.t.eye[2]], [0, f - 3.4], [.34, f - 4.4], [.36, f - 5.4], [.3, f - 7.1], [0, f - 8]], P = [], put = (g, [x, z]) => P.push(new T3.Vector3(x, 1.98, z).applyMatrix4(g.matrixWorld));
-    m.secs.forEach((g, i) => { g.updateWorldMatrix(true, false); for (const q of !i ? C : i === 6 ? C.slice().reverse() : i % 2 ? [[0, 2.45], [.22, 1.8], [-.1, 0], [-.36, -1.7], [0, -2.45]] : [[0, 2], [0, -2]]) put(g, q); }); const S = [0]; for (let i = 1; i < P.length; i++) S.push(S[i - 1] + P[i].distanceTo(P[i - 1])); return { P, S, len: S[S.length - 1] }; };
+    m.secs.forEach((g, i) => { g.updateWorldMatrix(true, false); for (const q of !i ? C : i === 6 ? C.slice().reverse() : i % 2 ? m.rev ? [[0, 2.45], [.36, 1.7], [.1, 0], [-.22, -1.8], [0, -2.45]] : [[0, 2.45], [.22, 1.8], [-.1, 0], [-.36, -1.7], [0, -2.45]] : [[0, 2], [0, -2]]) put(g, q); }); const S = [0]; for (let i = 1; i < P.length; i++) S.push(S[i - 1] + P[i].distanceTo(P[i - 1])); return { P, S, len: S[S.length - 1] }; };
   const along = (w, d) => { d = clamp(d, 0, w.len); let i = 1; while (i < w.S.length - 1 && w.S[i] < d) i++; return new T3.Vector3().lerpVectors(w.P[i - 1], w.P[i], (d - w.S[i - 1]) / (w.S[i] - w.S[i - 1] || 1)); };
   TB.parked = () => { const b = GAME.ride, C = GAME.tc; return !!(b && b.me && C && ends(b.r) && !TB.w && b.stop < 0 && b.s > L(b.r) - 16 && Math.abs(b.v) < .05 && !C.doorL && !C.doorR && !(C.lever > 0)); };
   /* сначала выключить кабину, потом менять */ TB.ready = () => TB.parked() && GAME.tc.master === false && !GAME.tc.direction && !!GAME.tc.tail; /* направление — в нейтраль, огни — хвостовые, кабина выключена */

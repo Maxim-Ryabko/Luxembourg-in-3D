@@ -29,7 +29,7 @@ function place(m) {
 function aim(m, sd) {
   const put = (c, G, a, H, b, fov, far) => { G.updateWorldMatrix(true, false); H.updateWorldMatrix(true, false); c.position.set(...a).applyMatrix4(G.matrixWorld); c.lookAt(A.set(...b).applyMatrix4(H.matrixWorld)); if (c.fov !== fov || c.far !== far) { c.fov = fov; c.far = far; c.updateProjectionMatrix(); } c.updateMatrixWorld(); };
   if (!sd) { for (const i of [0, 1]) { const q = i ? -1 : 1; put(cams[i], m.secs[0], [q * 1.62, 2.5, m.t.fo - 2.3], m.secs[1], [q * 2.35, 1.1, -2], 50, small() ? 90 : 150); } return; }
-  put(cams[0], m.secs[0], [-sd * 2.05, 2.65, m.t.fo - 3.0], m.secs[1], [-sd * 1.6, 1.15, -2], 58, 160); const i = m.secs.findIndex((G, k) => k && G.children.some(c => c.userData.d)), G = m.secs[i]; put(cams[1], G, [sd * .3, 2.42, 2.4], G, [-sd * .8, .8, -.6], 82, 60);
+  put(cams[0], m.secs[0], [-sd * 2.05, 2.65, m.t.fo - 3.0], m.secs[1], [-sd * 1.6, 1.15, -2], 58, 160); const i = m.secs.findIndex((G, k) => k && G.userData.doors), G = m.secs[i]; put(cams[1], G, [sd * .3, 2.42, 2.4], G, [-sd * .8, .8, -.6], 82, 60);
 }
 const live = () => { const b = GAME.ride, C = GAME.tc; if (!b || !b.me || !b.m || !C || !b.m.secs) return 0; const o = b.m.open; return o.left > .02 || C.doorL ? -1 : o.right > .02 || C.doorR ? 1 : 0; };
 /* небо дальше, чем видит камера: вместо него его цвет, как в зеркалах автобуса */

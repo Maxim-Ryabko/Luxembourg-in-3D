@@ -8,7 +8,7 @@ const stats = { in: 0, out: 0, back: 0, held: 0, forced: 0 }; let P3 = null;
 /* двери, которые сейчас открыты: место порога, наружу O, вперёд F */
 function doors(v, tram, sd) {
   P3 = P3 || new T3.Vector3(); const L = [], add = (G, x, y, z, flip, i) => { G.updateWorldMatrix(true, false); P3.set(x, y, z).applyMatrix4(G.matrixWorld); const e = G.matrixWorld.elements, l = Math.hypot(e[8], e[10]) || 1, k = flip ? -1 : 1, fx = e[8] / l * k, fz = e[10] / l * k; L.push({ i, x: P3.x - fz * sd * (tram ? HW : 0), y: P3.y, z: P3.z + fx * sd * (tram ? HW : 0), ox: -fz * sd, oz: fx * sd, fx, fz, wide: tram ? 1.1 : .55, out: 0, tm: 0, q: 0 }); };
-  const m = v.m; if (tram) m.secs.forEach((G, i) => { if (!G.children.some(c => c.userData.d)) return; for (const z of i === 0 || i === 6 ? [m.t.fo - 4.76] : [1.77, -1.77]) add(G, 0, .42, z, i === 6, i); });
+  const m = v.m; if (tram) m.secs.forEach((G, i) => { if (!G.userData.doors) return; for (const z of i === 0 || i === 6 ? [m.t.fo - 4.76] : [1.77, -1.77]) add(G, 0, .42, z, i === 6, i); });
   else for (let i = 0, A = m.sec.leaves; i < A.length / 2; i++) { const a = A[i * 2], z = (a.userData.z + A[i * 2 + 1].userData.z) / 2; let G = a.parent; add(G, -1.275, .36, z, false, i); }
   return L;
 }
