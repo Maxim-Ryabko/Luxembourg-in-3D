@@ -20,11 +20,11 @@ GAME.init = async function () {
   mod('cross', () => { TRAFFIC.cross(); GAME.lanes(); }); PRIO.init(); for (const r of MAP.routes) GAME.limits(r); GAME.spawn(); mod('times', () => TIMES.init(GAME.s)); GAME.ui(); GAME.mapBase(); if (window.NAVI) mod('navi', () => NAVI.init()); mod('garage', () => GARAGE.init()); mod('mission', () => MISSION.init()); SKY.init(S); addEventListener('resize', GAME.size); GAME.size();
   GAME.fly = { x: -120, y: 0, z: 900, yaw: Math.PI, pit: -.35 }; GAME.fly.y = MAP.ground(-120, 900) + 190; GAME.view = 0; GAME.orb = { yaw: 0, pit: .28, d: 21 };
   mod('tune', () => TRAFFIC.tune());
-  await GAME.warm(0, 250, async p => step(t('l4'), 50 + p * 50)); $('load').hidden = true; $('menu').hidden = false; GAME.askLang(); GAME.last = performance.now(); requestAnimationFrame(GAME.loop);
+  /* до меню строим только ближние кварталы, дальние достраиваются кадр за кадром, пока открыто меню */ await GAME.warm(0, 250, async p => { $('load-text').textContent = t('l4'); $('load-bar').style.width = 50 + p * 50 + '%'; await new Promise(r => setTimeout(r)); }, 700); $('load').hidden = true; $('menu').hidden = false; GAME.askLang(); GAME.last = performance.now(); requestAnimationFrame(GAME.loop);
 };
 CITY.wire = (x, z) => { const r = MAP.roadsAt(x, z, 1).find(q => MAP.wayCls[q.w] === 10); return r ? !!(MAP.wayF[r.w] & 8) : true; };
 /* достроить всё рядом с точкой */
-GAME.warm = async (x, z, f) => { const far = CITY.far; CITY.far = 1300; let n = CITY.update(x, z, 1), all = n || 1; while (n > 0) { const t = performance.now(); while (n > 0 && performance.now() - t < 60) n = CITY.update(x, z, 1) - 1; if (f) await f(1 - Math.max(n, 0) / all); else await new Promise(r => setTimeout(r)); } CITY.far = far; };
+GAME.warm = async (x, z, f, r = 1300) => { const far = CITY.far; CITY.far = r; let n = CITY.update(x, z, 1), all = n || 1; while (n > 0) { const t = performance.now(); while (n > 0 && performance.now() - t < 60) n = CITY.update(x, z, 1) - 1; if (f) await f(1 - Math.max(n, 0) / all); else await new Promise(r => setTimeout(r)); } CITY.far = far; };
 GAME.size = () => { GAME.r.setSize(innerWidth, innerHeight, false); GAME.cam.aspect = innerWidth / innerHeight; GAME.cam.updateProjectionMatrix(); };
 
 /* автобусы держатся правой полосы: сдвигаем путь от оси дороги, чтобы встречные не задевали друг друга */

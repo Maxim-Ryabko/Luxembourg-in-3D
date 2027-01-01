@@ -5,7 +5,9 @@
 <title>Luxembourg City 3D</title>
 <link rel="icon" href="icons/icon-192.png"><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#2456a8">
 <link rel="apple-touch-icon" sizes="180x180" href="icons/icon-180.png"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Luxembourg 3D">
-<script>for (const f of ['style', 'touch']) document.write('<link rel="stylesheet" href="css/' + f + '.css?' + Date.now() + '">');</script>
+<script>document.write('<script src="js/version.js?' + Date.now() + '"><\/script>');</script>
+<script>/* на сайте файлы лежат в памяти браузера до новой версии игры, при разработке всегда свежие */ const STAMP = /^(localhost|127\.|\[|$)/.test(location.hostname) ? Date.now() : VERSION.text;</script>
+<script>for (const f of ['style', 'touch']) document.write('<link rel="stylesheet" href="css/' + f + '.css?' + STAMP + '">');</script>
 </head>
 <body>
 <canvas id="view"></canvas>
@@ -38,6 +40,6 @@
 </div>
 <div id="bigmap" hidden><canvas id="map"></canvas><button id="map-close" data-t="close"></button><p data-t="mapHint"></p></div>
 <script src="vendor/three.min.js"></script>
-<script>for (const f of ['data/map', 'data/routes-rgtr', 'data/routes-far', 'js/text', 'js/kit', 'js/map', 'js/relief', 'js/spans', 'js/city', 'js/landmarks', 'js/places', 'js/auchan', 'js/kinepolis', 'js/airport', 'js/vehicles', 'js/manto', 'js/rgtr', 'js/livery', 'js/far', 'js/tram', 'js/stations', 'js/hubs', 'js/cemetery', 'js/glacis', 'js/hamilius', 'js/serra', 'js/rail', 'js/props', 'js/quarters', 'js/traffic', 'js/priority', 'js/emergency', 'js/behind', 'js/cars', 'js/planes', 'js/grass', 'js/times', 'js/turnback', 'js/signs', 'js/even', 'js/job', 'js/navi', 'js/version', 'js/garage', 'js/fire', 'js/mission', 'js/calls', 'js/taxi', 'js/sky', 'js/rain', 'js/people', 'js/grund', 'js/sound', 'js/game', 'js/hunt', 'js/board', 'js/tracks', 'js/wheels', 'js/doors', 'js/boarding', 'js/doorcam', 'js/buscab', 'js/cardash', 'js/cabin', 'js/pad', 'js/touch']) document.write('<script src="' + f + '.js?' + Date.now() + '"><\/script>');</script>
+<script>for (const f of ['data/map', 'data/routes-rgtr', 'data/routes-far', 'js/text', 'js/kit', 'js/map', 'js/relief', 'js/spans', 'js/city', 'js/landmarks', 'js/places', 'js/auchan', 'js/kinepolis', 'js/airport', 'js/vehicles', 'js/manto', 'js/rgtr', 'js/livery', 'js/far', 'js/tram', 'js/stations', 'js/hubs', 'js/cemetery', 'js/glacis', 'js/hamilius', 'js/serra', 'js/rail', 'js/props', 'js/quarters', 'js/traffic', 'js/priority', 'js/emergency', 'js/behind', 'js/cars', 'js/planes', 'js/grass', 'js/times', 'js/turnback', 'js/signs', 'js/even', 'js/job', 'js/navi', 'js/news', 'js/garage', 'js/fire', 'js/mission', 'js/calls', 'js/taxi', 'js/sky', 'js/rain', 'js/people', 'js/grund', 'js/sound', 'js/game', 'js/hunt', 'js/board', 'js/tracks', 'js/wheels', 'js/doors', 'js/boarding', 'js/doorcam', 'js/buscab', 'js/cardash', 'js/cabin', 'js/pad', 'js/touch']) document.write('<script src="' + f + '.js?' + STAMP + '"><\/script>');</script>
 </body>
 </html>

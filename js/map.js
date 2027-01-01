@@ -2,7 +2,7 @@
 'use strict';
 const MAP = {};
 MAP.load = async function () {
-  const raw = Uint8Array.from(atob(MAP_GZ), c => c.charCodeAt(0)); window.MAP_GZ = null;
+  const txt = atob(MAP_GZ), raw = new Uint8Array(txt.length); for (let i = 0; i < raw.length; i++) raw[i] = txt.charCodeAt(i); window.MAP_GZ = null;
   const buf = await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(), u8 = new Uint8Array(buf), cut = u8.indexOf(0);
   Object.assign(MAP, JSON.parse(new TextDecoder().decode(u8.subarray(0, cut)))); const bin = buf.slice(cut + 1);
   for (const [n, [t, o, c]] of Object.entries(MAP.arrays)) MAP[n] = new { Int16: Int16Array, Int8: Int8Array, Uint8: Uint8Array, Int32: Int32Array, Float32: Float32Array }[t](bin, o, c);
@@ -165,8 +165,8 @@ MAP.landAt = (x, z) => { const i = ((x - MAP.x0) / 3) | 0, j = ((z - MAP.z0) / 3
 /* Все дороги под точкой: [{w, d, y, half}] */
 MAP.roadsAt = (x, z, extra = 0) => {
   const L = MAP.grid.get(Math.floor(x / 40) * 10007 + Math.floor(z / 40)), out = []; if (!L) return out;
-  for (const s of L) { const a = MAP.segA[s], w = MAP.segW[s], ax = MAP.X[a], az = MAP.Z[a], bx = MAP.X[a + 1] - ax, bz = MAP.Z[a + 1] - az, t = clamp(((x - ax) * bx + (z - az) * bz) / (bx * bx + bz * bz || 1), 0, 1), d = Math.hypot(x - ax - bx * t, z - az - bz * t), half = MAP.wayW[w] / 20;
-    if (d < half + extra) { const up = (MAP.ptF[a] | MAP.ptF[a + 1]) & 1; out.push({ w, a, t, d, half, up, y: up ? lerp(MAP.Y[a], MAP.Y[a + 1], t) : MAP.ground(x, z) }); } }
+  for (const s of L) { const a = MAP.segA[s], w = MAP.segW[s], ax = MAP.X[a], az = MAP.Z[a], bx = MAP.X[a + 1] - ax, bz = MAP.Z[a + 1] - az, half = MAP.wayW[w] / 20, far = half + extra; let t = ((x - ax) * bx + (z - az) * bz) / (bx * bx + bz * bz || 1); t = t < 0 ? 0 : t > 1 ? 1 : t; const ex = x - ax - bx * t, ez = z - az - bz * t; if (ex >= far || ex <= -far || ez >= far || ez <= -far) continue; const d = Math.hypot(ex, ez);
+    if (d < far) { const up = (MAP.ptF[a] | MAP.ptF[a + 1]) & 1; out.push({ w, a, t, d, half, up, y: up ? lerp(MAP.Y[a], MAP.Y[a + 1], t) : MAP.ground(x, z) }); } }
   return out;
 };
 /* Высота покрытия для машины, которая сейчас на высоте y */

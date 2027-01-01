@@ -14,7 +14,7 @@ window.RAIL = { groups: [], cars: [], plats: [], t: 0, tris: 0 };
     for (let w = 0; w < MAP.wayLen.length; w++) if (MAP.wayCls[w] === 11) for (let a = MAP.start[w]; a < MAP.start[w + 1] - 1; a++) add(MAP.X[a], MAP.Z[a], MAP.X[a + 1], MAP.Z[a + 1]);
     for (const t of MAP.trainTracks) for (let i = 0; i < t.n - 1; i++) add(t.x[i], t.z[i], t.x[i + 1], t.z[i + 1]);
   }
-  const railD = (x, z) => { let m = 1e9; for (const [ax, az, dx, dz] of rails) { const t = clamp(((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1), 0, 1), d = hyp(x - ax - dx * t, z - az - dz * t); if (d < m) m = d; } return m; };
+  const railD = (x, z) => { let m = 1e9; for (const [ax, az, dx, dz] of rails) { let t = ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1); t = t < 0 ? 0 : t > 1 ? 1 : t; const ex = x - ax - dx * t, ez = z - az - dz * t; if (ex >= m || ex <= -m || ez >= m || ez <= -m) continue; const d = hyp(ex, ez); if (d < m) m = d; } return m; };
   const house = (x, z) => { const b = MAP.buildingAt(x, z); return b >= 0 && !mine.has(b); };
   const road = (x, z, y, e = .4) => MAP.roadsAt(x, z, e).some(r => Math.abs(r.y - y) < 3);
   const take = (x, z) => { const b = MAP.buildingAt(x, z); if (b >= 0) { mine.add(b); CITY.custom.add(b); if (CITY.lift) CITY.lift.delete(b); } return b; };
