@@ -24,16 +24,17 @@ SKY.nextWeather = () => { SKY.setWeather(SKY.W[(SKY.W.indexOf(SKY.want) + 1) % S
 SKY.force = n => { if (n) { SKY.back = SKY.back || SKY.time; SKY.setTime('night', true); } else if (SKY.back) { const k = SKY.back; SKY.back = null; SKY.setTime(k, true); } };
 
 /* мокрый асфальт и снег: дописываем материалы города, пока они ещё не собраны */
-SKY.uni = { uWet: { value: 0 }, uSnow: { value: 0 }, uSkyC: { value: new T3.Color('#cfe6f3') } };
-SKY.patch = (m, up = .55, cap = 1) => {
-  if (!m || m.skyed || !m.isMeshLambertMaterial) return; m.skyed = true; const key = 'sky' + up + cap + m.customProgramCacheKey(), old = m.onBeforeCompile; m.customProgramCacheKey = () => key;
+SKY.uni = { uWet: { value: 0 }, uSnow: { value: 0 }, uSkyC: { value: new T3.Color('#cfe6f3') }, uRn: { value: 0 }, uTm: { value: 0 } };
+/* pud — сколько луж: на проезжей части, тротуаре */
+SKY.patch = (m, up = .55, cap = 1, pud = 0) => {
+  if (!m || m.skyed || !m.isMeshLambertMaterial) return; m.skyed = true; const key = 'sky' + up + cap + pud + m.customProgramCacheKey(), old = m.onBeforeCompile; m.customProgramCacheKey = () => key;
   m.onBeforeCompile = (s, r) => { old && old.call(m, s, r); Object.assign(s.uniforms, SKY.uni);
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying float vUpS; varying vec2 vXzS;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvUpS = normal.y; vXzS = position.xz;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vUpS; varying vec2 vXzS; uniform float uWet; uniform float uSnow; uniform vec3 uSkyC;')
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vUpS; varying vec2 vXzS; uniform float uWet; uniform float uSnow; uniform vec3 uSkyC;' + (pud ? '\nuniform float uRn, uTm; float skH(vec2 p){ p = fract(p * vec2(.1031, .1030)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x); } float skN(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(skH(i), skH(i + vec2(1, 0)), f.x), mix(skH(i + vec2(0, 1)), skH(i + 1.), f.x), f.y); }' : ''))
       .replace('#include <specularmap_fragment>', `#include <specularmap_fragment>
-      float upS = smoothstep(${up.toFixed(2)}, ${(up + .25).toFixed(2)}, vUpS); diffuseColor.rgb *= 1. - .34 * uWet * upS;
+      float upS = smoothstep(${up.toFixed(2)}, ${(up + .25).toFixed(2)}, vUpS); diffuseColor.rgb *= 1. - ${pud ? '.42' : '.34'} * uWet * upS; ${pud ? `float pdS = 0.; if (uWet > .2) { float nn = skN(vXzS * vec2(.17, .13)) * .68 + skN(vXzS * .61 + 9.) * .32; pdS = ${pud.toFixed(2)} * smoothstep(.53, .62, nn) * smoothstep(.2, .85, uWet) * upS; diffuseColor.rgb *= 1. - .35 * pdS; }` : ''}
       if (uSnow > 0.) { float nS = .5 + .25 * sin(vXzS.x * .7 + sin(vXzS.y * .43) * 2.) + .25 * sin(vXzS.y * .91 + vXzS.x * .3); float bl = 1. - smoothstep(1.25, 1.6, diffuseColor.b / max(diffuseColor.r, .02)); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.86, .89, .93), bl * upS * uSnow * (.62 + .38 * nS) * ${cap.toFixed(2)}); }`)
-      .replace('#include <lights_lambert_fragment>', `if (uWet > 0.) { vec3 uV = normalize((viewMatrix * vec4(0., 1., 0., 0.)).xyz); float fr = pow(1. - abs(dot(normalize(vViewPosition), uV)), 5.); totalEmissiveRadiance += uSkyC * uWet * upS * fr * .42; }\n#include <lights_lambert_fragment>`); };
+      .replace('#include <lights_lambert_fragment>', `if (uWet > 0.) { vec3 uV = normalize((viewMatrix * vec4(0., 1., 0., 0.)).xyz); float fr = pow(1. - abs(dot(normalize(vViewPosition), uV)), 5.); ${pud ? 'float c0 = 1. - abs(dot(normalize(vViewPosition), uV)), fw = fwidth(vXzS.x) + fwidth(vXzS.y), rp = uRn * (1. - smoothstep(.05, .4, fw)) * sin(vXzS.x * 11. + uTm * 9. + 3. * sin(vXzS.y * 7. - uTm * 5.)) * sin(vXzS.y * 13. - uTm * 8. + 2. * sin(vXzS.x * 9.)); fr = mix(fr * .55, (.2 + .8 * pow(c0, 3.)) * (1. + .3 * rp), pdS);' : ''} totalEmissiveRadiance += uSkyC * uWet * upS * fr * ${pud ? '.6' : '.42'}; }\n#include <lights_lambert_fragment>`); };
   m.needsUpdate = true;
 };
 
@@ -55,7 +56,7 @@ SKY.saloon = dark => {
 
 SKY.init = function (scene) {
   GAME.setNight = SKY.force;
-  for (const k in CITY.mat) SKY.patch(CITY.mat[k], k === 'road' || k === 'mark' || k === 'slab' ? .8 : .55, k === 'mark' ? .12 : k === 'road' || k === 'slab' || k === 'ballast' ? .42 : 1); SKY.patch(CITY.tree.mat, .1); scene.traverse(o => { if (o.isMesh && o.material && !Array.isArray(o.material)) SKY.patch(o.material); });
+  for (const k in CITY.mat) SKY.patch(CITY.mat[k], k === 'road' || k === 'mark' || k === 'slab' ? .8 : .55, k === 'mark' ? .12 : k === 'road' || k === 'slab' || k === 'ballast' ? .42 : 1, k === 'road' ? 1 : k === 'side' ? .6 : 0); SKY.patch(CITY.tree.mat, .1); scene.traverse(o => { if (o.isMesh && o.material && !Array.isArray(o.material)) SKY.patch(o.material); });
   const U = SKY.U = { uZen: { value: new T3.Color() }, uHor: { value: new T3.Color() }, uSun: { value: new T3.Vector3(0, 1, 0) }, uSunC: { value: new T3.Color() }, uMoon: { value: new T3.Vector3(.42, .62, .66).normalize() }, uStar: { value: 0 }, uCov: { value: .2 }, uCl: { value: new T3.Color() }, uT: { value: 0 } };
   const dome = SKY.dome = new T3.Mesh(new T3.SphereGeometry(500, 32, 20), new T3.ShaderMaterial({ side: T3.BackSide, depthWrite: false, depthTest: false, fog: false, uniforms: U, vertexShader: 'varying vec3 vD; void main(){ vD = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
     fragmentShader: `varying vec3 vD; uniform vec3 uZen, uHor, uSun, uSunC, uMoon, uCl; uniform float uStar, uCov, uT;
